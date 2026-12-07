@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------
+   JobPilot — the dispatch desk
+   A correspondence-led design system: lichen paper, bottle-green ink,
+   airmail blue, rubber-stamp red, and a little brass. Rules and stamps
+   carry meaning; nothing is decoration for its own sake.
+------------------------------------------------------------------ */
+
+:root {
+  --background: #edebde;
+  --foreground: #18231d;
+  --card: #f9f8f1;
+  --card-foreground: #18231d;
+  --muted: #e4e1d2;
+  --muted-foreground: #5a665e;
+  --border: #d2cebb;
+  --input: #c6c2ad;
+  --primary: #1c5540;
+  --primary-foreground: #f7f6ee;
+  --secondary: #dde5d7;
+  --secondary-foreground: #1d4736;
+  --accent: #c9dccb;
+  --accent-foreground: #143a2a;
+  --destructive: #a93b2c;
+  --destructive-foreground: #fdf6f2;
+  --success: #226f50;
+  --warning: #8d6418;
+  --ring: #1c5540;
+  --radius: 0.375rem;
+
+  --stamp: #a93b2c;
+  --stamp-foreground: #fdf6f2;
+  --airmail: #2c5a8f;
+  --brass: #9a6b24;
+  --sage: #dde5d7;
+
+  --sidebar: #102b22;
+  --sidebar-foreground: #aebfb2;
+  --sidebar-active: #1a4334;
+
+  --chart-1: #1c5540;
+  --chart-2: #2c5a8f;
+  --chart-3: #9a6b24;
+  --chart-4: #a93b2c;
+  --chart-5: #7d887e;
+
+  --sheet-shadow: 0 1px 0 rgba(24, 35, 29, 0.04),
+    0 30px 55px -38px rgba(24, 35, 29, 0.4);
+}
+
+.dark {
+  --background: #0d1511;
+  --foreground: #e9ede2;
+  --card: #131d17;
+  --card-foreground: #e9ede2;
+  --muted: #1b2720;
+  --muted-foreground: #98a89b;
+  --border: #29382f;
+  --input: #35463c;
+  --primary: #82c8a7;
+  --primary-foreground: #0b2016;
+  --secondary: #20382d;
+  --secondary-foreground: #cfe4d7;
+  --accent: #27483a;
+  --accent-foreground: #e3f1e8;
+  --destructive: #e08a72;
+  --destructive-foreground: #241310;
+  --success: #77cea2;
+  --warning: #dfb266;
+  --ring: #82c8a7;
+
+  --stamp: #e08a72;
+  --stamp-foreground: #241310;
+  --airmail: #97b7e4;
+  --brass: #dfb266;
+  --sage: #20382d;
+
+  --sidebar: #08110c;
+  --sidebar-foreground: #84988a;
+  --sidebar-active: #143326;
+
+  --chart-1: #82c8a7;
+  --chart-2: #97b7e4;
+  --chart-3: #dfb266;
+  --chart-4: #e08a72;
+  --chart-5: #a4b0a6;
+
+  --sheet-shadow: 0 1px 0 rgba(0, 0, 0, 0.18),
+    0 30px 55px -34px rgba(0, 0, 0, 0.72);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-stamp: var(--stamp);
+  --color-stamp-foreground: var(--stamp-foreground);
+  --color-airmail: var(--airmail);
+  --color-brass: var(--brass);
+  --color-sage: var(--sage);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brass) 30%, transparent);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 26%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted-foreground) 42%, transparent);
+  background-clip: content-box;
+}
+
+/* ------------------------------ typography ------------------------------ */
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+}
+
+.display-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-optical-sizing: auto;
+}
+
+/* A rubber-stamp frame, used only where something was actually stamped. */
+.stamp-mark {
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+/* Two rules, like a ledger header. */
+.rule-double {
+  border-block: 1px solid var(--border);
+  box-shadow: 0 3px 0 -2px var(--border);
+}
+
+/* Air mail edge, used only on the outbox rail and key envelopes. */
+.airmail-edge {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--stamp) 0 9px,
+    transparent 9px 18px,
+    var(--airmail) 18px 27px,
+    transparent 27px 36px
+  );
+}
+
+.paper-sheet {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--sheet-shadow);
+}
+
+/* The resume is a real white page, even in dark mode. */
+.paper {
+  background-color: #fdfdfb;
+  color: #28322c;
+  border: 1px solid #e0ddcf;
+  box-shadow: var(--sheet-shadow);
+}
+
+.ruled-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 27px,
+    color-mix(in oklab, var(--border) 55%, transparent) 27px 28px
+  );
+}
+
+/* A faint dispatch-grid for the landing backdrop. */
+.dispatch-grid {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--muted-foreground) 22%, transparent) 0.7px,
+    transparent 0.7px
+  );
+  background-size: 18px 18px;
+}
+
+.ledger-row {
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--border) 75%, transparent);
+}
+.ledger-row:last-child {
+  border-bottom: 0;
+}
+
+/* ------------------------------ motion ------------------------------ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(22px) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--rest-rotate, 0deg));
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.3) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-settle {
+  animation: settle 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-stamp-in {
+  animation: stamp-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.delay-75 {
+  animation-delay: 75ms;
+}
+.delay-150 {
+  animation-delay: 150ms;
+}
+.delay-225 {
+  animation-delay: 225ms;
+}
+.delay-300 {
+  animation-delay: 300ms;
+}
+.delay-450 {
+  animation-delay: 450ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

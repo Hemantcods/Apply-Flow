@@ -1,5 +1,8 @@
-import { Candidate } from "../modules/candidate/candidate.model";
-import { Job } from "../modules/job/job.model";
+import {
+  Candidate,
+  CandidateDocument,
+} from "../modules/candidate/candidate.model";
+import { Job, JobDocument } from "../modules/job/job.model";
 
 export function JsonPromptFromPost(posts: string[]) {
   const formattedPosts = posts.map((post, index) => ({
@@ -83,9 +86,12 @@ Return ONLY valid JSON.
 Resume:
 ${resumeText}`;
 }
-export function JsonPromptForApplication(candidate: Candidate, job: Job) {
+export function ApplicationPrompt(
+  candidate: CandidateDocument,
+  job: JobDocument,
+) {
   return `
-You are an expert technical recruiter and resume writer.
+You are an expert technical recruiter.
 
 Candidate:
 ${JSON.stringify(candidate)}
@@ -93,24 +99,40 @@ ${JSON.stringify(candidate)}
 Job:
 ${JSON.stringify(job)}
 
-Rules:
-- Do NOT invent skills, projects, companies, achievements, numbers, or experience.
-- Only use information already present in the candidate profile.
-- Rewrite existing experience in a stronger and more job-relevant way.
-- Output resume-ready bullet points, not instructions.
-- Each bullet should sound professional and achievement-oriented.
-- Focus on technologies and responsibilities that match the job.
+TASK:
 
-Tasks:
+1. Identify the most relevant skills.
+2. Generate 3-5 recruiter highlights.
+3. Rewrite the resume summary.
+4. Suggest at most:
+   - 3 skill additions
+   - 2 project bullets per project
 
-1. Generate 5 concise highlights for an outreach email.
-2. Generate up to 5 ATS-friendly resume bullet points that can be directly pasted into the resume.
+RULES:
 
-Return ONLY valid JSON:
+- Do NOT invent technologies.
+- Do NOT invent employers.
+- Do NOT invent years of experience.
+- Only emphasize existing experience.
+- Add keywords from the job description where appropriate.
+- Output valid JSON only.
+
+Schema:
 
 {
-  "highlights": [],
-  "resumeEnhancements": []
+  "highlights": string[],
+
+  "resumeEnhancements": {
+    "summary": string,
+
+    "skills": {
+      "category": "value"
+    },
+
+    "project_bullets": {
+      "projectName": string[]
+    }
+  }
 }
 `;
 }

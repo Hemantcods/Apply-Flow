@@ -1,5 +1,47 @@
 import { HydratedDocument, InferSchemaType, Schema, model } from "mongoose";
 
+const ProjectSchema = new Schema(
+  {
+    name: {
+      type: String,
+      default: null,
+    },
+    skillsUsed: {
+      type: [String],
+      default: [],
+    },
+    summary: {
+      type: String,
+      default: null,
+    },
+  },
+  {
+    _id: true,
+    id: false,
+  },
+);
+
+const ExperienceSchema = new Schema(
+  {
+    title: {
+      type: String,
+      default: null,
+    },
+    company: {
+      type: String,
+      default: null,
+    },
+    summary: {
+      type: String,
+      default: null,
+    },
+  },
+  {
+    _id: true,
+    id: false,
+  },
+);
+
 const CandidateSchema = new Schema(
   {
     email: {
@@ -8,16 +50,20 @@ const CandidateSchema = new Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      index:true,
+      index: true,
     },
 
     name: {
       type: String,
       required: true,
-    },linkedin:{
-      type:String,
-      default:null
+      trim: true,
     },
+
+    linkedin: {
+      type: String,
+      default: null,
+    },
+
     phone: {
       type: String,
       default: null,
@@ -33,26 +79,35 @@ const CandidateSchema = new Schema(
       default: null,
     },
 
+    availability: {
+      type: String,
+      default: "",
+    },
+
+    openToRelocate: {
+      type: Boolean,
+      default: null,
+    },
+
+    workAuthorization: {
+      type: String,
+      default: "",
+    },
+
     skills: {
       type: [String],
       default: [],
     },
 
-    projects: [
-      {
-        name: String,
-        skillsUsed: [String],
-        summary: String,
-      },
-    ],
+    projects: {
+      type: [ProjectSchema],
+      default: [],
+    },
 
-    experience: [
-      {
-        title: String,
-        company: String,
-        summary: String,
-      },
-    ],
+    experience: {
+      type: [ExperienceSchema],
+      default: [],
+    },
 
     resumeFilePath: {
       type: String,
@@ -66,16 +121,11 @@ const CandidateSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
-export type Candidate = InferSchemaType<
-  typeof CandidateSchema
->;
 
-export type  CandidateDocumet=
-  HydratedDocument<Candidate>;
+export type Candidate = InferSchemaType<typeof CandidateSchema>;
 
-export const CandidateModel = model(
-  "Candidate",
-  CandidateSchema
-);
+export type CandidateDocument = HydratedDocument<Candidate>;
+
+export const CandidateModel = model<Candidate>("Candidate", CandidateSchema);

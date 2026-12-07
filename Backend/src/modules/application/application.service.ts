@@ -1,15 +1,17 @@
 import nodemailer from "nodemailer";
-import { ApplicationHighlight, SendEmail } from "./application.types";
-import { Candidate, CandidateDocumet } from "../candidate/candidate.model";
+import { SendEmail } from "./application.types";
+import { Candidate, CandidateDocument } from "../candidate/candidate.model";
 import { Job, JobDocument } from "../job/job.model";
 import { ApplicationBatchModel, ApplicationModel } from "./application.model";
-import { JsonPromptForApplication } from "../../ai/prompt";
 import { generateJson } from "../../ai/ai";
 import fs from "fs";
 import path from "path";
 import mammoth from "mammoth";
 import { Document, Packer, Paragraph, HeadingLevel } from "docx";
 import { createTailoredResume } from "../resume/parser";
+import { ApplicationHighlight } from "../resume/types";
+import { ApplicationPrompt } from "../../ai/prompt";
+import { networkInterfaces } from "os";
 export async function sendResumeEmail({
   job,
   candidate,
@@ -223,7 +225,7 @@ function relevantExperienceBox(points: string[]) {
 }
 async function processSingleApplication(
   batchId: string,
-  candidate: CandidateDocumet,
+  candidate: CandidateDocument,
   job: JobDocument,
 ) {
   // prevent duplicates
@@ -233,29 +235,32 @@ async function processSingleApplication(
   });
 
   if (existing) {
+    console.log('already exists')
     return;
   }
   // //   TODO deleting the genrated resume after sending
-  const ApplicationPrompt = JsonPromptForApplication(candidate, job);
+  const Prompt = ApplicationPrompt(candidate, job);
   const { highlights, resumeEnhancements } =
-  await generateJson<ApplicationHighlight>(ApplicationPrompt);
-  const resumePath = "./uploads/resume.docx";
-  job.recruiterEmail="hy564636@gmail.com"
-  const newResumePath=await createTailoredResume(resumePath,resumeEnhancements)
-  await sendResumeEmail({ job, candidate, highlights, resumePath:newResumePath });
-  // await ApplicationModel.create({
-  //   batchId,
-  //   candidateId: candidate._id,
-  //   jobId: job._id,
-  //   recruiterEmail: job.recruiterEmail as string,
-  //   status: "sent",
-  //   appliedAt: new Date(),
-  // });
+  await generateJson<ApplicationHighlight>(Prompt);
+  console.log("resume Path")
+  const resumePath = candidate.resumeFilePath
+  // job.recruiterEmail="hy564636@gmail.com"
+  const newResumePath = await createTailoredResume(resumePath, resumeEnhancements)
+  console.log(newResumePath)
+  await sendResumeEmail({ job, candidate, highlights,resumePath:newResumePath});
+  await ApplicationModel.create({
+    batchId,
+    candidateId: candidate._id,
+    jobId: job._id,
+    recruiterEmail: job.recruiterEmail as string,
+    status: "sent",
+    appliedAt: new Date(),
+  });
 }
 
 export async function processApplications(
   batchId: string,
-  candidate: CandidateDocumet,
+  candidate: CandidateDocument,
   jobs: JobDocument[],
 ) {
   try {
@@ -264,7 +269,8 @@ export async function processApplications(
     });
     for (const job of jobs) {
       try {
-        processSingleApplication(batchId, candidate, job);
+        console.log('processing',job)
+        await processSingleApplication(batchId, candidate, job);
         await ApplicationBatchModel.findByIdAndUpdate(batchId, {
           $inc: {
             completedJobs: 1,
@@ -285,6 +291,7 @@ export async function processApplications(
       finishedAt: new Date(),
     });
   } catch (error: any) {
+    console.log(error)
     await ApplicationBatchModel.findByIdAndUpdate(batchId, {
       status: "failed",
       finishedAt: new Date(),

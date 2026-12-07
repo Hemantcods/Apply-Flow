@@ -1,81 +1,69 @@
-import mammoth from "mammoth";
 import fs from "fs";
-import pizzip from "pizzip";
-export async function extractResumeText(filePath: string) {
-  try {
-    const result = await mammoth.extractRawText({
-      path: filePath,
-    });
+import path from "path";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import os from "os";
 
-    return result.value;
-  } catch (err) {
-    console.error("Error extracting resume:", err);
-    throw err;
-  }
-}
-
-function escapeXml(text: string) {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
+const execFileAsync = promisify(execFile);
 
 export async function createTailoredResume(
   originalResumePath: string,
-  enhancements: string[],
+  resumeEnhancements: {
+    summary: string;
+    skills: Record<string, string>;
+    project_bullets: Record<string, string[]>;
+  }
 ) {
-  // create output folder
   fs.mkdirSync("./generated", {
     recursive: true,
   });
 
-  const outputPath = `./generated/${Date.now()}.docx`;
+  const outputPath = path.join(
+    "./generated",
+    `${Date.now()}.docx`
+  );
 
-  // copy original resume
-  fs.copyFileSync(originalResumePath, outputPath);
+  const updatesPath = path.join(
+    "./generated",
+    `${Date.now()}_updates.json`
+  );
 
-  // open docx zip
-  const content = fs.readFileSync(outputPath, "binary");
+  fs.writeFileSync(
+    updatesPath,
+    JSON.stringify(resumeEnhancements, null, 2)
+  );
 
-  const zip = new pizzip(content);
 
-  let xml = zip.file("word/document.xml")?.asText();
-
-  if (!xml) {
-    throw new Error("Could not read document.xml");
+  
+  const PYTHON_PATH = path.resolve(
+    process.cwd(),
+    "src",
+    "modules",
+    "resume",
+    "python",
+    "venv",
+    "Scripts",
+    "python.exe"
+  );
+  
+  const SCRIPT_PATH = path.resolve(
+    process.cwd(),
+    "src",
+    "modules",
+    "resume",
+    "python",
+    "update_resume.py"
+  );
+  try {
+    
+  await execFileAsync(PYTHON_PATH, [
+    SCRIPT_PATH,
+    originalResumePath,
+    outputPath,
+    updatesPath,
+  ]);
+  } catch (err) {
+    console.log(err)
   }
-
-  const extraContent = `
-<w:p>
-  <w:r>
-    <w:t>ROLE RELEVANT HIGHLIGHTS</w:t>
-  </w:r>
-</w:p>
-
-${enhancements
-  .map(
-    (point) => `
-<w:p>
-  <w:r>
-    <w:t>• ${escapeXml(point)}</w:t>
-  </w:r>
-</w:p>`,
-  )
-  .join("")}
-`;
-
-  xml = xml.replace("</w:body>", `${extraContent}</w:body>`);
-
-  zip.file("word/document.xml", xml);
-
-  const buffer = zip.generate({
-    type: "nodebuffer",
-  });
-
-  fs.writeFileSync(outputPath, buffer);
-
   return outputPath;
 }

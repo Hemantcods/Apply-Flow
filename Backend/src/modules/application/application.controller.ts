@@ -67,7 +67,8 @@ export const ApplyApplication = asyncHandler(
     })
     res.status(200).json({
       status: "success",
-      batchId:batch._id,
+      batchId: batch._id,
+      jobsCount:jobs.length,
       message: "Application process started",
     });
 

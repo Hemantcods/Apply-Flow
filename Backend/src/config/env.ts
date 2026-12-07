@@ -7,4 +7,5 @@ export const env = {
   MONGO_URI: process.env.MONGO_URI || "",
   GMAIL_USER_ID: process.env.GMAIL_USER || "",
   GMAIL_PASSWORD: process.env.GMAIL_PASS || "",
+  GROQ_API_KEY:process.env.GROQ_API_KEY||""
 };
