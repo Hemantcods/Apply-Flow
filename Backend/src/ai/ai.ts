@@ -28,7 +28,6 @@ Do not explain anything.
   });
 
   const content = response.choices[0]?.message?.content;
-  console.log(content)
   if (!content) {
     throw new Error("No response returned from model");
   }

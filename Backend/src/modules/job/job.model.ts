@@ -49,6 +49,11 @@ const JobSchema = new Schema(
       default: null,
     },
 
+    salary: {
+      type: String,
+      default: "",
+    },
+
     skills: {
       type: [String],
       default: [],
@@ -59,9 +64,22 @@ const JobSchema = new Schema(
       default: null,
     },
 
+    status: {
+      type: String,
+      enum: ["new", "applied", "shortlisted", "ignored"],
+      default: "new",
+      index: true,
+    },
+
     source: {
       type: String,
       default: "linkedin",
+    },
+
+    postedAt: {
+      type: Date,
+      default: Date.now,
+      index: true,
     },
 
     scrapeJobId: {
@@ -72,24 +90,16 @@ const JobSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-
 JobSchema.index({ companyName: 1 });
-
 JobSchema.index({ recruiterEmail: 1 });
-
 JobSchema.index({ title: 1 });
-
 JobSchema.index({ createdAt: -1 });
 
 export type Job = InferSchemaType<typeof JobSchema>;
 
-export type JobDocument =
-  HydratedDocument<Job>;
+export type JobDocument = HydratedDocument<Job>;
 
-export const JobModel = model(
-  "Job",
-  JobSchema
-);
+export const JobModel = model("Job", JobSchema);

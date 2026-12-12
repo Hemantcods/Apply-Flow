@@ -1,4 +1,4 @@
-import { InferSchemaType, Schema, model } from "mongoose";
+import { HydratedDocument, InferSchemaType, Schema, model } from "mongoose";
 
 const RawPostSchema = new Schema(
   {
@@ -62,5 +62,6 @@ RawPostSchema.index({
 });
 
 export type RawPost = InferSchemaType<typeof RawPostSchema>;
+export type RawPostDocument = HydratedDocument<RawPost>;
 
 export const RawPostModel = model("RawPost", RawPostSchema);

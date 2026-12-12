@@ -1,10 +1,39 @@
 import express from "express";
-import { ApplyApplication, GetAllApplications } from "./application.controller";
+import {
+  ApplicationStats,
+  CancelBatch,
+  CreateBatch,
+  DeleteApplication,
+  DeleteBatch,
+  DownloadApplicationResume,
+  ExportApplications,
+  GetApplication,
+  GetBatch,
+  ListApplications,
+  ListBatchApplications,
+  ListBatches,
+  PatchApplication,
+  ResendApplication,
+  RetryBatch,
+} from "./application.controller";
 
-const router=express.Router()
+export const applicationRouter = express.Router();
+applicationRouter.get("/", ListApplications);
+applicationRouter.get("/stats", ApplicationStats);
+applicationRouter.get("/export", ExportApplications);
+applicationRouter.get("/:id", GetApplication);
+applicationRouter.get("/:id/resume", DownloadApplicationResume);
+applicationRouter.post("/:id/resend", ResendApplication);
+applicationRouter.patch("/:id", PatchApplication);
+applicationRouter.delete("/:id", DeleteApplication);
 
-router.get('/',GetAllApplications)
-router.post('/apply',ApplyApplication)
+export const batchRouter = express.Router();
+batchRouter.post("/", CreateBatch);
+batchRouter.get("/", ListBatches);
+batchRouter.get("/:id", GetBatch);
+batchRouter.post("/:id/cancel", CancelBatch);
+batchRouter.get("/:id/applications", ListBatchApplications);
+batchRouter.post("/:id/retry", RetryBatch);
+batchRouter.delete("/:id", DeleteBatch);
 
-
-export default router
+export default applicationRouter;

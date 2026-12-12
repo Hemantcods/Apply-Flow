@@ -1,27 +1,43 @@
 function isWithin24Hours(timeStr: string) {
-  const match = timeStr.match(/^(\d+)(h|d)$/i);
+  return isWithinHours(timeStr, 24);
+}
+
+function isWithinHours(timeStr: string, hours: number): boolean {
+  const match = timeStr.match(/^(\d+)\s*(m|h|d|w|mo)$/i);
 
   if (!match) return false;
 
   const value = Number(match[1]);
   const unit = match[2].toLowerCase();
 
-  if (unit === "h") {
-    return value <= 24;
+  let ageHours = 0;
+  switch (unit) {
+    case "m":
+      ageHours = value / 60;
+      break;
+    case "h":
+      ageHours = value;
+      break;
+    case "d":
+      ageHours = value * 24;
+      break;
+    case "w":
+      ageHours = value * 24 * 7;
+      break;
+    case "mo":
+      ageHours = value * 24 * 30;
+      break;
+    default:
+      return false;
   }
 
-  if (unit === "d") {
-    return value <= 1;
-  }
-
-  return false;
-}   
-
+  return ageHours <= hours;
+}
 
 function parseLinkedInTime(timeStr: string): Date | null {
   const now = new Date();
 
-  const match = timeStr.match(/^(\d+)(h|d|w|mo)$/i);
+  const match = timeStr.match(/^(\d+)\s*(m|h|d|w|mo)$/i);
 
   if (!match) return null;
 
@@ -29,6 +45,10 @@ function parseLinkedInTime(timeStr: string): Date | null {
   const unit = match[2].toLowerCase();
 
   switch (unit) {
+    case "m":
+      now.setMinutes(now.getMinutes() - value);
+      break;
+
     case "h":
       now.setHours(now.getHours() - value);
       break;
@@ -49,4 +69,4 @@ function parseLinkedInTime(timeStr: string): Date | null {
   return now;
 }
 
-export { isWithin24Hours, parseLinkedInTime };
+export { isWithin24Hours, isWithinHours, parseLinkedInTime };
