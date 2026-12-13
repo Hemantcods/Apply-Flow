@@ -1,8 +1,11 @@
-# JobPilot — Frontend
+# ApplyFlow — Frontend
 
-A polished Next.js demo of the JobPilot job-application copilot described in
-[`../frontend.md`](../frontend.md). It is **not connected to the backend** — every
-screen runs on deterministic dummy data in `src/data/mock.ts`.
+The Next.js app for ApplyFlow: a marketing landing page plus the single-user
+workspace that drives the Express backend.
+
+Unlike the original demo, every workspace screen reads and writes the real API.
+Only the landing visuals (`hero`, `dashboard-preview`, `cta`) still use the
+sample data in `src/data/mock.ts`.
 
 ## Stack
 
@@ -16,100 +19,167 @@ screen runs on deterministic dummy data in `src/data/mock.ts`.
 | Toasts | sonner |
 | Theme | next-themes (light / dark / system) |
 
+## Requirements
+
+- Node.js 20+.
+- The backend running at `BACKEND_URL` (default `http://localhost:4000`).
+- A valid session — sign in with the backend's `APP_LOGIN_PASSWORD`.
+
 ## Run it
 
 ```powershell
 cd Frontend
 npm install
+
+# Frontend/.env.local
+# BACKEND_URL=http://localhost:4000
+
 npm run dev        # http://localhost:3000
 ```
 
-Production build:
+Production:
 
 ```powershell
 npm run build
 npm start
 ```
 
-## Demo flow
+## Environment
 
-1. **Landing page** at `/` — a dispatch-ledger hero, a capability list, the
-   four-step method, and a full application-file preview.
-2. **Lock screen** at `/login` — use the password **`demo123`** (there is a
-   "Use demo password" shortcut). This sets the `jobpilot_session` demo cookie.
-3. **Dashboard** at `/dashboard` — protected by a server-side cookie check in
-   `src/app/dashboard/layout.tsx`; visiting it without the cookie redirects to
-   `/login`.
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `BACKEND_URL` | `http://localhost:4000` | Server-only base URL of the Express API |
+| `BACKEND_API_TOKEN` | empty | Optional bearer token attached by server fetches and the BFF |
 
-Sign out from the avatar menu or the sidebar footer.
+`BACKEND_URL` is read in route handlers and server components only. Do not add a
+`NEXT_PUBLIC_` prefix; the browser never needs it.
 
-## What the demo shows
+## How the app talks to the backend
 
-The seeded workspace is anchored to `2026-12-07T15:30:00Z` and contains:
+There are three paths, all same-origin from the browser's point of view:
 
-- **128 applications**
-- **124 emails sent** (4 failed)
-- **121 tailored resumes**
-- **12 replies**, **4 interviews**, **1 offer**
-- 18 extracted jobs and 7 scrape runs
+1. **Server components** import typed fetchers from `src/lib/data.ts`, which
+   call `backendFetch` in `src/lib/api/server.ts`. That helper forwards the
+   httpOnly `applyflow_session` cookie from `next/headers`, unwraps the
+   `{ success, data, meta }` envelope, and throws `ApiError` for failures.
+2. **Client interactions** use `src/lib/api/client.ts` and call
+   `/api/backend/*`. The catch-all route handler
+   (`src/app/api/backend/[...path]/route.ts`) relays the method, body, cookie,
+   response headers, and `Set-Cookie` to the backend. This is also how file
+   downloads work (`downloadUrl` in `src/lib/api/paths.ts`).
+3. **Session actions** use the dedicated `/api/auth/login`, `/api/auth/logout`,
+   and `/api/auth/me` handlers, which relay the backend's auth routes.
 
-Every application can be opened to see:
+Because everything goes through Next.js, there is no direct cross-origin browser
+traffic and no CORS setup needed on the client.
 
-- the **exact email Subject/To/From/body** the app sent, and
-- the **tailored resume** that was attached, with the ATS-matched skills
-  highlighted and a "Tailored for {company}" banner.
+If the API is down, the app shows a `502 BACKEND_UNREACHABLE` response (or a
+friendly empty state where the page tolerates it).
+
+## Auth flow
+
+1. `/login` posts the password to `/api/auth/login` → backend
+   `POST /api/v1/auth/login`.
+2. The backend sets the httpOnly `applyflow_session` cookie; the BFF mirrors it
+   to the browser, so JavaScript never sees the token.
+3. `src/proxy.ts` gates `/dashboard/*` by checking that the cookie exists.
+4. `src/app/dashboard/layout.tsx` performs the real check with
+   `verifySession()`, which calls `/auth/me` using only the cookie (never the
+   static bearer token) and redirects to `/login` on failure.
+5. Sign out from the avatar menu or sidebar footer → `/api/auth/logout`.
+
+The session lives for the backend's `SESSION_TTL_MS` (7 days by default).
+`localStorage` is not used for auth.
 
 ## Pages
 
-| Route | Description |
+| Route | What it does |
 | --- | --- |
-| `/` | Marketing landing page |
-| `/login` | Lock screen (demo password) |
-| `/dashboard` | Stats, pipeline, volume chart, funnel, activity, system status |
-| `/dashboard/scrape` | Scrape form with a simulated live run + history |
-| `/dashboard/jobs` | Searchable/filterable jobs table + job detail dialog |
-| `/dashboard/applications` | Full application tracker with email + resume previews |
-| `/dashboard/candidates` | Resume profile + latest tailored resume |
-| `/dashboard/settings` | LinkedIn/Gmail/AI status, safety caps, appearance, data |
+| `/` | Marketing landing page (sample visuals only) |
+| `/login` | Single-user lock screen |
+| `/dashboard` | Real summary, timeseries, funnel, top companies, activity, recent applications, system status |
+| `/dashboard/scrape` | Create a scrape run, watch its status, 7-day stats, run history, cancel/retry |
+| `/dashboard/jobs` | Search/filter extracted jobs, open detail, select jobs for a batch |
+| `/dashboard/applications` | Application tracker with the exact email and attached resume preview |
+| `/dashboard/candidates` | Resume profile, upload, download, reparse, tailored resume history |
+| `/dashboard/settings` | LinkedIn session, Gmail/LLM tests, dry-run and caps, CSV export, data reset |
+| `/icon.svg` | Browser tab icon matching the app logo |
+
+Dashboard pages are server-rendered from the API. Interactions that change state
+(apply, scrape, upload, settings) run in client components through the BFF.
+
+## Applying to jobs
+
+`/dashboard/jobs` starts a batch with:
+
+```ts
+POST /application-batches
+{
+  jobIds,
+  options: { tailorResume: true, skipExisting: true }
+}
+```
+
+No `dryRun` is sent, so the backend uses its `dryRunDefault` setting (default
+`true`). The UI then polls `GET /application-batches/:id` until the batch
+finishes. Live sending requires changing the setting in `/dashboard/settings`
+(or sending `dryRun: false` explicitly).
 
 ## Structure
 
-```
+```text
 src/
-├─ app/                 # App Router routes (landing, login, dashboard/*)
+├─ app/
+│  ├─ page.tsx                 landing
+│  ├─ login/                   lock screen
+│  ├─ dashboard/               shell, overview, scrape, jobs, applications,
+│  │                           candidates, settings, loading/error
+│  ├─ api/
+│  │  ├─ auth/                 login, logout, me relays
+│  │  └─ backend/[...path]/    generic BFF relay + downloads
+│  ├─ icon.svg                 browser tab icon
+│  └─ globals.css              design tokens
 ├─ components/
-│  ├─ applications/     # Tracker table, status badge, email + resume dialog
-│  ├─ auth/             # Login screen
-│  ├─ brand/            # Logo
-│  ├─ candidates/       # Resume actions
-│  ├─ dashboard/        # Stat cards, charts, pipeline, activity, status
-│  ├─ jobs/             # Jobs explorer + detail dialog
-│  ├─ landing/          # Navbar, hero, features, how-it-works, preview, CTA
-│  ├─ layout/           # Sidebar, topbar, shell, theme toggle, page header
-│  ├─ resume/           # Shared resume "paper" preview
-│  ├─ scrape/           # Simulated scrape form
-│  ├─ settings/         # Settings view
-│  └─ ui/               # shadcn-style primitives (button, card, dialog, …)
-├─ data/mock.ts         # Deterministic seeded data and derived stats
-├─ lib/                 # cn, formatters, navigation + status constants
-└─ types/               # Domain types
+│  ├─ applications/            tracker, preview dialog, status badge
+│  ├─ auth/                    login screen
+│  ├─ brand/                   logo, company mark
+│  ├─ candidates/              resume actions
+│  ├─ dashboard/               stats, charts, pipeline, activity, status
+│  ├─ jobs/                    jobs explorer + detail dialog
+│  ├─ landing/                 navbar, hero, features, method, preview, CTA
+│  ├─ layout/                  sidebar, topbar, shell, theme, user menu
+│  ├─ resume/                  shared paper preview
+│  ├─ scrape/                  scrape form
+│  ├─ settings/                settings workspace
+│  └─ ui/                      shadcn-style primitives
+├─ data/mock.ts                sample data for landing visuals only
+├─ lib/
+│  ├─ api/                     server fetcher, browser client, BFF relay
+│  ├─ data.ts                  typed backend fetchers per screen
+│  ├─ format.ts                numbers/dates/relative time
+│  └─ constants, utils, session-cookie
+├─ proxy.ts                    dashboard cookie gate
+└─ types/                      domain types shared with the UI
 ```
 
 ## Design
 
-The interface is built around a **dispatch desk / mailroom ledger** identity:
-lichen paper, bottle-green ink, airmail blue, and rubber-stamp red, with a
-Newsreader display serif over Public Sans. Rules, postmarks, and stamps carry
-meaning rather than decoration, and the resume preview is a real paper sheet
-even in dark mode. All tokens live in `src/app/globals.css`; change them there
-to re-skin the entire app.
+The interface keeps the **dispatch desk / mailroom ledger** identity: lichen
+paper, bottle-green ink, airmail blue, and rubber-stamp red, with a Newsreader
+display serif over Public Sans. Rules, postmarks, and stamps carry meaning
+rather than decoration, and the resume preview stays a real paper sheet even in
+dark mode. All tokens live in `src/app/globals.css`.
+
+The favicon (`src/app/icon.svg`) is the same green stamp, cream envelope, and
+red corner mark as `components/brand/logo.tsx`. Browsers cache favicons
+aggressively — restart the dev server and hard-reload after changing it.
 
 ## Notes
 
-- **No secrets, no API calls.** The app never talks to `Backend/`.
-- Dates are formatted in UTC against a fixed reference time so server rendering
-  and hydration always match.
-- `localStorage` is not used for the session; the demo cookie is set by the login
-  form and checked on the server.
-- Replacing the mock module with a typed API client is the only change required
-  to connect the real backend described in `../backend.md`.
+- Landing components are the only place mock data is allowed.
+- The dashboard never renders unauthenticated API content; the layout verifies
+  the session before fetching.
+- Application resume and CSV downloads flow through the BFF so the session
+  cookie and `Content-Disposition` survive.
+- Run `npm run build` before shipping; TypeScript and the route table are
+  checked as part of the build.
