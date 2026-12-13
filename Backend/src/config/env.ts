@@ -14,6 +14,9 @@ export const env = {
   PORT: Number(process.env.PORT || "4000"),
 
   MONGO_URI: process.env.MONGO_URI || "",
+  // Database name to use, regardless of the name embedded in MONGO_URI.
+  MONGO_DB_NAME:
+    process.env.MONGO_DB_NAME || process.env.DB_NAME || "jobPilot",
 
   // Mailbox (kept in sync with the historical variable names)
   GMAIL_USER_ID: process.env.GMAIL_USER || "",
