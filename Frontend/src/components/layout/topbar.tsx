@@ -7,8 +7,17 @@ import { useState } from "react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { Button } from "@/components/ui/button";
+import type { Candidate, SystemStatus } from "@/types";
 
-export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
+export function Topbar({
+  onOpenMenu,
+  candidate,
+  system,
+}: {
+  onOpenMenu: () => void;
+  candidate: Candidate | null;
+  system: SystemStatus;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -19,6 +28,11 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       q ? `/dashboard/jobs?q=${encodeURIComponent(q)}` : "/dashboard/jobs",
     );
   }
+
+  const healthy =
+    system.database === "ok" &&
+    system.gmail === "connected" &&
+    system.linkedin !== "missing";
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-xl sm:px-6">
@@ -49,15 +63,33 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </form>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <span className="hidden items-center gap-2 border border-success/25 bg-success/[0.07] px-2.5 py-1 text-[11px] font-medium text-success sm:inline-flex">
+        <span
+          className={
+            healthy
+              ? "hidden items-center gap-2 border border-success/25 bg-success/[0.07] px-2.5 py-1 text-[11px] font-medium text-success sm:inline-flex"
+              : "hidden items-center gap-2 border border-warning/30 bg-warning/[0.08] px-2.5 py-1 text-[11px] font-medium text-warning sm:inline-flex"
+          }
+        >
           <span className="relative flex size-1.5">
-            <span className="absolute inline-flex size-full animate-pulse-ring rounded-full bg-success" />
-            <span className="relative inline-flex size-1.5 rounded-full bg-success" />
+            <span
+              className={
+                healthy
+                  ? "absolute inline-flex size-full animate-pulse-ring rounded-full bg-success"
+                  : "absolute inline-flex size-full rounded-full bg-warning"
+              }
+            />
+            <span
+              className={
+                healthy
+                  ? "relative inline-flex size-1.5 rounded-full bg-success"
+                  : "relative inline-flex size-1.5 rounded-full bg-warning"
+              }
+            />
           </span>
-          All systems go
+          {healthy ? "All systems go" : "Needs attention"}
         </span>
         <ThemeToggle className="hidden sm:flex" />
-        <UserMenu />
+        <UserMenu candidate={candidate} />
       </div>
     </header>
   );

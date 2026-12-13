@@ -6,7 +6,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { JobsExplorer } from "@/components/jobs/jobs-explorer";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { jobs } from "@/data/mock";
+import { getJobs, getJobStats } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -19,15 +19,17 @@ export default async function JobsPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q } = await searchParams;
-  const withEmail = jobs.filter((job) => job.recruiterEmail).length;
-  const applied = jobs.filter((job) => job.status === "applied").length;
+  const [jobsPage, stats] = await Promise.all([
+    getJobs({ pageSize: 100, sort: "-postedAt", q }),
+    getJobStats(),
+  ]);
 
   return (
     <>
       <PageHeader
         eyebrow="Intake"
         title="Jobs"
-        description={`${jobs.length} roles extracted from LinkedIn hiring posts. ${withEmail} include a recruiter email, so they are ready to answer.`}
+        description={`${formatNumber(stats.total)} roles extracted from LinkedIn hiring posts. ${formatNumber(stats.withEmail)} include a recruiter email, so they are ready to answer.`}
         actions={
           <>
             <Button asChild variant="outline">
@@ -46,28 +48,28 @@ export default async function JobsPage({
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Jobs found"
-          value={formatNumber(jobs.length)}
+          value={formatNumber(stats.total)}
           icon={BriefcaseBusiness}
-          hint="Across 7 scrape runs"
+          hint={`Across ${stats.scrapeJobs} scrape${stats.scrapeJobs === 1 ? "" : "s"}`}
           accent="primary"
         />
         <StatCard
           label="With recruiter email"
-          value={formatNumber(withEmail)}
+          value={formatNumber(stats.withEmail)}
           icon={MailCheck}
           hint="Ready to contact"
           accent="airmail"
         />
         <StatCard
           label="Already applied"
-          value={formatNumber(applied)}
+          value={formatNumber(stats.applied)}
           icon={Send}
           hint="Tailored resumes sent"
           accent="brass"
         />
       </div>
 
-      <JobsExplorer data={jobs} initialQuery={q ?? ""} />
+      <JobsExplorer data={jobsPage.items} initialQuery={q ?? ""} />
     </>
   );
 }

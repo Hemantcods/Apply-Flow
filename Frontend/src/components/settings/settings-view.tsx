@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -35,9 +36,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { candidate, systemStatus } from "@/data/mock";
+import { getJson, patchJson, postJson } from "@/lib/api/client";
+import { downloadUrl } from "@/lib/api/paths";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { SystemSettings, SystemStatus } from "@/types";
 
 function Switch({
   checked,
@@ -83,10 +86,209 @@ function CardIcon({ icon: Icon }: { icon: typeof Link2 }) {
 const fieldClass =
   "border border-border bg-muted/25 px-3 py-2.5 text-[12px] leading-relaxed";
 
-export function SettingsView() {
-  const [dryRun, setDryRun] = useState(true);
-  const [caps, setCaps] = useState({ max: "10", daily: "25" });
+interface SessionInfo {
+  connected: boolean;
+  expiresAt: string | null;
+  lastCheckedAt: string;
+}
+
+interface LoginStatus {
+  id: string;
+  status: "queued" | "waiting" | "connected" | "failed";
+  error?: string;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function SettingsView({
+  settings,
+  system,
+  candidateEmail,
+}: {
+  settings: SystemSettings;
+  system: SystemStatus;
+  candidateEmail: string;
+}) {
+  const router = useRouter();
+
+  const [session, setSession] = useState<SessionInfo>(settings.linkedinSession);
+  const [checking, setChecking] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+
+  const [testEmail, setTestEmail] = useState(
+    candidateEmail || settings.senderEmail,
+  );
+  const [testingGmail, setTestingGmail] = useState(false);
+  const [testingLlm, setTestingLlm] = useState(false);
+
+  const [dryRun, setDryRun] = useState(settings.dryRunDefault);
+  const [caps, setCaps] = useState({
+    max: String(settings.maxApplications),
+    daily: String(settings.dailyCap),
+  });
+  const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  async function checkSession() {
+    setChecking(true);
+    try {
+      const result = await postJson<SessionInfo>(
+        "/system/linkedin/session/check",
+      );
+      setSession(result);
+      toast[result.connected ? "success" : "error"](
+        result.connected ? "Session is valid" : "Session is not valid",
+        {
+          description: result.connected
+            ? result.expiresAt
+              ? `Expires ${new Date(result.expiresAt).toLocaleString()}`
+              : "Cookies are active"
+            : "Reconnect to read LinkedIn posts.",
+        },
+      );
+      router.refresh();
+    } catch (error) {
+      toast.error("Could not check the session", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function reconnect() {
+    setConnecting(true);
+    try {
+      const started = await postJson<LoginStatus>("/system/linkedin/session/login");
+      toast.info("Browser opened on the server", {
+        description: "Sign in to LinkedIn there; this page will follow along.",
+      });
+
+      for (let attempt = 0; attempt < 100; attempt++) {
+        await sleep(2000);
+        const status = await getJson<LoginStatus>(
+          `/system/linkedin/session/login/${started.id}`,
+        );
+        if (status.status === "connected") {
+          toast.success("LinkedIn connected");
+          setSession({
+            connected: true,
+            expiresAt: null,
+            lastCheckedAt: new Date().toISOString(),
+          });
+          router.refresh();
+          return;
+        }
+        if (status.status === "failed") {
+          throw new Error(status.error || "LinkedIn login failed");
+        }
+      }
+      toast.error("Timed out waiting for LinkedIn login");
+    } catch (error) {
+      toast.error("Could not reconnect", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function gmailTest() {
+    if (!testEmail.trim()) {
+      toast.error("Enter a recipient email first");
+      return;
+    }
+    setTestingGmail(true);
+    try {
+      const result = await postJson<{ sent: boolean; messageId: string }>(
+        "/system/gmail/test",
+        { to: testEmail.trim() },
+      );
+      toast.success("Test email sent", {
+        description: `Delivered to ${testEmail.trim()}${result.messageId ? ` · ${result.messageId}` : ""}`,
+      });
+    } catch (error) {
+      toast.error("Gmail test failed", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setTestingGmail(false);
+    }
+  }
+
+  async function llmTest() {
+    setTestingLlm(true);
+    try {
+      const result = await postJson<{
+        ok: boolean;
+        model: string;
+        latencyMs: number;
+      }>("/system/llm/test", {});
+      toast.success("Extraction test passed", {
+        description: `${result.model} · ${result.latencyMs}ms · structured JSON returned`,
+      });
+    } catch (error) {
+      toast.error("Extraction test failed", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setTestingLlm(false);
+    }
+  }
+
+  async function saveSafety() {
+    setSaving(true);
+    try {
+      const updated = await patchJson<SystemSettings>("/system/settings", {
+        dryRunDefault: dryRun,
+        maxApplications: Number(caps.max),
+        dailyCap: Number(caps.daily),
+      });
+      setDryRun(updated.dryRunDefault);
+      setCaps({
+        max: String(updated.maxApplications),
+        daily: String(updated.dailyCap),
+      });
+      toast.success("Safety settings saved", {
+        description: `Dry run ${updated.dryRunDefault ? "on" : "off"} · max ${updated.maxApplications}/batch · cap ${updated.dailyCap}/day.`,
+      });
+      router.refresh();
+    } catch (error) {
+      toast.error("Could not save settings", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function resetData() {
+    setResetting(true);
+    try {
+      await postJson("/system/data/reset", { confirm: "RESET" });
+      setConfirmOpen(false);
+      toast.success("Workspace reset", {
+        description: "Applications, jobs, and scrape runs were cleared.",
+      });
+      router.refresh();
+    } catch (error) {
+      toast.error("Could not reset data", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setResetting(false);
+    }
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -106,47 +308,44 @@ export function SettingsView() {
           <div className="flex items-center justify-between border border-border p-3">
             <div className="flex items-center gap-2.5">
               <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-pulse-ring bg-success" />
-                <span className="relative inline-flex size-2 bg-success" />
+                {session.connected ? (
+                  <span className="absolute inline-flex size-full animate-pulse-ring bg-success" />
+                ) : null}
+                <span
+                  className={cn(
+                    "relative inline-flex size-2",
+                    session.connected ? "bg-success" : "bg-warning",
+                  )}
+                />
               </span>
               <div>
-                <p className="text-[13px] font-medium">Connected</p>
+                <p className="text-[13px] font-medium">
+                  {session.connected ? "Connected" : "Not connected"}
+                </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Checked {timeAgo(systemStatus.lastCheckedAt)}
+                  Checked {timeAgo(session.lastCheckedAt)}
+                  {session.expiresAt
+                    ? ` · expires ${new Date(session.expiresAt).toLocaleDateString()}`
+                    : ""}
                 </p>
               </div>
             </div>
-            <Badge variant="success">Healthy</Badge>
+            <Badge variant={session.connected ? "success" : "warning"}>
+              {session.connected ? "Healthy" : "Check"}
+            </Badge>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                toast.success("Session is valid", {
-                  description: "LinkedIn cookies are still active (demo check).",
-                })
-              }
-            >
-              <RotateCcw />
-              Check now
+            <Button variant="outline" onClick={checkSession} disabled={checking}>
+              <RotateCcw className={checking ? "animate-spin" : undefined} />
+              {checking ? "Checking…" : "Check now"}
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() =>
-                toast.info("Headed login would open a browser", {
-                  description: "Disabled in the demo workspace.",
-                })
-              }
-            >
-              Reconnect session
+            <Button variant="ghost" onClick={reconnect} disabled={connecting}>
+              {connecting ? "Waiting for login…" : "Reconnect session"}
             </Button>
           </div>
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-            The real backend stores Playwright session cookies in{" "}
-            <code className="border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground">
-              Backend/state.json
-            </code>
-            . Treat that file like a password.
+            Reconnecting opens a headed browser on the server. Session cookies
+            are stored by the backend and treated like a password.
           </p>
         </CardContent>
       </Card>
@@ -168,22 +367,32 @@ export function SettingsView() {
             <p className="text-[10px] tracking-[0.12em] text-muted-foreground">
               SIGNED-IN SENDER
             </p>
-            <p className="mt-1 font-mono text-[13px]">{candidate.email}</p>
+            <p className="mt-1 font-mono text-[13px]">
+              {settings.senderEmail || "Not configured"}
+            </p>
+          </div>
+          <div className="mt-4 space-y-1.5">
+            <Label htmlFor="test-email">Test recipient</Label>
+            <Input
+              id="test-email"
+              type="email"
+              value={testEmail}
+              onChange={(event) => setTestEmail(event.target.value)}
+              placeholder="you@example.com"
+            />
           </div>
           <Button
             variant="outline"
             className="mt-4"
-            onClick={() =>
-              toast.success("Test email sent", {
-                description: `A test message would be delivered to ${candidate.email}.`,
-              })
-            }
+            onClick={gmailTest}
+            disabled={testingGmail}
           >
             <MailCheck />
-            Send test email
+            {testingGmail ? "Sending…" : "Send test email"}
           </Button>
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-            Live sending requires a Gmail app password configured on the backend.
+            Sending requires a Gmail app password configured on the backend.
+            Status: {system.gmail === "connected" ? "connected" : "not configured"}.
           </p>
         </CardContent>
       </Card>
@@ -206,27 +415,32 @@ export function SettingsView() {
               <p className="text-[10px] tracking-[0.12em] text-muted-foreground">
                 PROVIDER
               </p>
-              <p className="mt-1 text-[13px] font-medium">Groq</p>
+              <p className="mt-1 text-[13px] font-medium capitalize">
+                {settings.llmProvider}
+              </p>
             </div>
             <div className={fieldClass}>
               <p className="text-[10px] tracking-[0.12em] text-muted-foreground">
                 MODEL
               </p>
-              <p className="mt-1 font-mono text-[12px]">qwen/qwen3-32b</p>
+              <p className="mt-1 truncate font-mono text-[12px]">
+                {settings.llmModel}
+              </p>
             </div>
           </div>
           <Button
             variant="outline"
             className="mt-4"
-            onClick={() =>
-              toast.success("Extraction test passed", {
-                description: "1.2s latency · structured JSON returned (demo).",
-              })
-            }
+            onClick={llmTest}
+            disabled={testingLlm}
           >
             <CheckCircle2 />
-            Run extraction test
+            {testingLlm ? "Testing…" : "Run extraction test"}
           </Button>
+          <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+            Status: {system.ai === "operational" ? "operational" : "degraded"}.
+            The test sends one small prompt to the configured model.
+          </p>
         </CardContent>
       </Card>
 
@@ -258,7 +472,9 @@ export function SettingsView() {
               <Input
                 id="max-per-batch"
                 value={caps.max}
-                onChange={(event) => setCaps({ ...caps, max: event.target.value })}
+                onChange={(event) =>
+                  setCaps({ ...caps, max: event.target.value })
+                }
                 inputMode="numeric"
               />
             </div>
@@ -267,20 +483,15 @@ export function SettingsView() {
               <Input
                 id="daily-cap"
                 value={caps.daily}
-                onChange={(event) => setCaps({ ...caps, daily: event.target.value })}
+                onChange={(event) =>
+                  setCaps({ ...caps, daily: event.target.value })
+                }
                 inputMode="numeric"
               />
             </div>
           </div>
-          <Button
-            className="mt-4"
-            onClick={() =>
-              toast.success("Safety settings saved", {
-                description: `Dry run ${dryRun ? "on" : "off"} · max ${caps.max}/batch · cap ${caps.daily}/day (demo).`,
-              })
-            }
-          >
-            Save safety settings
+          <Button className="mt-4" onClick={saveSafety} disabled={saving}>
+            {saving ? "Saving…" : "Save safety settings"}
           </Button>
         </CardContent>
       </Card>
@@ -305,22 +516,17 @@ export function SettingsView() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <CardTitle>Data</CardTitle>
-              <CardDescription>Export or reset the demo workspace.</CardDescription>
+              <CardDescription>Export or reset the workspace.</CardDescription>
             </div>
             <CardIcon icon={Database} />
           </div>
         </CardHeader>
         <CardContent className="pt-4">
-          <Button
-            variant="outline"
-            onClick={() =>
-              toast.success("Export started", {
-                description: "applications.csv would download in the real app.",
-              })
-            }
-          >
-            <Download />
-            Export applications (CSV)
+          <Button variant="outline" asChild>
+            <a href={downloadUrl("/system/export/applications.csv")}>
+              <Download />
+              Export applications (CSV)
+            </a>
           </Button>
           <div className="mt-4 border border-destructive/30 bg-destructive/[0.04] p-3">
             <p className="flex items-center gap-1.5 text-[13px] font-medium text-destructive">
@@ -328,8 +534,8 @@ export function SettingsView() {
               Danger zone
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-              Reset the demo workspace back to its seeded state. This cannot be
-              undone.
+              Delete every application, job, scrape run, and tailored resume.
+              This cannot be undone.
             </p>
             <Button
               variant="destructive"
@@ -337,7 +543,7 @@ export function SettingsView() {
               className="mt-3"
               onClick={() => setConfirmOpen(true)}
             >
-              Reset demo data
+              Reset workspace data
             </Button>
           </div>
         </CardContent>
@@ -345,20 +551,28 @@ export function SettingsView() {
 
       <Card className="lg:col-span-2">
         <CardHeader className="border-b border-border/70 pb-3">
-          <CardTitle>About this demo</CardTitle>
+          <CardTitle>About this workspace</CardTitle>
           <CardDescription>
-            JobPilot frontend · v0.1.0-demo · Next.js 16 · Tailwind CSS 4
+            JobPilot frontend · backend v{system.version}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-0 pt-0 sm:grid-cols-3">
           {[
-            { label: "Backend", value: "Not connected", hint: "All data is local" },
+            {
+              label: "Backend",
+              value: system.database === "ok" ? "Connected" : "Degraded",
+              hint: `Uptime ${Math.floor(system.uptimeSeconds / 60)}m`,
+            },
             {
               label: "Data source",
-              value: "Deterministic mocks",
-              hint: "128 applications",
+              value: "MongoDB",
+              hint: "Live backend records",
             },
-            { label: "Session", value: "Demo cookie", hint: "Single user" },
+            {
+              label: "Session",
+              value: "httpOnly cookie",
+              hint: "Single user",
+            },
           ].map((item, index) => (
             <div
               key={item.label}
@@ -381,26 +595,26 @@ export function SettingsView() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset demo data?</DialogTitle>
+            <DialogTitle>Reset workspace data?</DialogTitle>
             <DialogDescription>
-              This would delete the seeded applications, jobs, and scrape runs and
-              restore the original demo state.
+              This deletes every application, job, scrape run, and tailored
+              resume. Your base resume stays uploaded.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              disabled={resetting}
+            >
               Cancel
             </Button>
             <Button
               variant="destructive"
-              onClick={() => {
-                setConfirmOpen(false);
-                toast.success("Demo data reset", {
-                  description: "Seeded state restored (demo).",
-                });
-              }}
+              onClick={resetData}
+              disabled={resetting}
             >
-              Yes, reset data
+              {resetting ? "Resetting…" : "Yes, reset data"}
             </Button>
           </DialogFooter>
         </DialogContent>

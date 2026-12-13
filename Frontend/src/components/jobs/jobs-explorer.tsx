@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +37,29 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { jobStatusMeta } from "@/lib/constants";
+import { getJson, newIdempotencyKey, postJson } from "@/lib/api/client";
 import { formatDate, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Job } from "@/types";
+import type { ApplicationBatch, Job } from "@/types";
+
+const TERMINAL_BATCH: ApplicationBatch["status"][] = [
+  "completed",
+  "failed",
+  "cancelled",
+];
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForBatch(id: string): Promise<ApplicationBatch> {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const batch = await getJson<ApplicationBatch>(`/application-batches/${id}`);
+    if (TERMINAL_BATCH.includes(batch.status)) return batch;
+    await sleep(1500);
+  }
+  throw new Error("The batch is taking longer than expected. Check Applications.");
+}
 
 export function JobsExplorer({
   data,
@@ -52,6 +73,8 @@ export function JobsExplorer({
   const [type, setType] = useState("all");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [selected, setSelected] = useState<Job | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const router = useRouter();
 
   const companies = useMemo(
     () => Array.from(new Set(data.map((job) => job.company))).sort(),
@@ -92,10 +115,44 @@ export function JobsExplorer({
     setSort("newest");
   }
 
-  function apply(job: Job) {
-    toast.success("Application queued", {
-      description: `${job.company} · ${job.title} (demo only).`,
-    });
+  async function apply(job: Job) {
+    if (pendingId) return;
+    setPendingId(job.id);
+    try {
+      const batch = await postJson<ApplicationBatch>(
+        "/application-batches",
+        {
+          jobIds: [job.id],
+          options: { tailorResume: true, skipExisting: true },
+        },
+        { "Idempotency-Key": newIdempotencyKey() },
+      );
+      const finished = await waitForBatch(batch.id);
+
+      if (finished.status === "failed" || finished.status === "cancelled") {
+        toast.error("Application did not send", {
+          description:
+            finished.error ||
+            "The batch stopped before anything was sent. Check Applications.",
+        });
+      } else if (finished.mode === "dry_run") {
+        toast.success("Dry run complete", {
+          description: `${job.company} · ${job.title} — nothing was sent. Review it in Applications.`,
+        });
+      } else {
+        toast.success("Application sent", {
+          description: `${job.company} · ${job.title}`,
+        });
+        router.refresh();
+      }
+    } catch (error) {
+      toast.error("Could not apply", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setPendingId(null);
+    }
   }
 
   return (
@@ -158,7 +215,8 @@ export function JobsExplorer({
         <div className="flex items-center justify-between border-b border-border/70 bg-muted/25 px-5 py-2.5 text-[11px] text-muted-foreground">
           <span>
             <span className="font-medium text-foreground">{filtered.length}</span> jobs
-            · all include a recruiter email
+            · {filtered.filter((job) => job.recruiterEmail).length} with a recruiter
+            email
           </span>
           <span className="hidden items-center gap-1 sm:flex">
             <Sparkles className="size-3.5 text-primary" />
@@ -262,12 +320,17 @@ export function JobsExplorer({
                   <Button
                     size="sm"
                     variant={job.status === "applied" ? "outline" : "default"}
+                    disabled={pendingId !== null}
                     onClick={(event) => {
                       event.stopPropagation();
                       apply(job);
                     }}
                   >
-                    {job.status === "applied" ? "Applied" : "Apply"}
+                    {pendingId === job.id
+                      ? "Applying…"
+                      : job.status === "applied"
+                        ? "Applied"
+                        : "Apply"}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -402,9 +465,11 @@ export function JobsExplorer({
               <Button variant="outline" onClick={() => setSelected(null)}>
                 Close
               </Button>
-              <Button onClick={() => apply(selected)}>
+              <Button onClick={() => apply(selected)} disabled={pendingId !== null}>
                 <Send />
-                Apply with tailored resume
+                {pendingId === selected.id
+                  ? "Applying…"
+                  : "Apply with tailored resume"}
               </Button>
             </DialogFooter>
           </DialogContent>

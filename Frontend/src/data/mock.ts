@@ -250,7 +250,9 @@ const generatedApplications: Application[] = STATUSES.map((status, index) => {
 
   return {
     id: `app-${String(index + 1).padStart(3, "0")}`,
+    batchId: null,
     resumeId: `res-${String(index + 1).padStart(3, "0")}`,
+    jobId: null,
     jobTitle: role,
     company: company.name,
     companyColor: company.color,
@@ -470,7 +472,10 @@ export const systemStatus: SystemStatus = {
   linkedin: "connected",
   gmail: "connected",
   ai: "operational",
+  database: "ok",
   lastCheckedAt: new Date(NOW.getTime() - 2 * 60_000).toISOString(),
+  version: "1.0.0",
+  uptimeSeconds: 8_421,
 };
 
 const emailsSent = applications.filter((a) => a.status !== "failed").length;

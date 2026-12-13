@@ -1,14 +1,16 @@
 import { Sparkles } from "lucide-react";
 
-import { candidate } from "@/data/mock";
 import { cn } from "@/lib/utils";
+import type { Candidate } from "@/types";
 
 export function ResumePaper({
+  candidate,
   summary,
   matchedSkills = [],
   tailoredFor,
   className,
 }: {
+  candidate: Candidate;
   summary?: string;
   matchedSkills?: string[];
   tailoredFor?: { company: string; role: string };

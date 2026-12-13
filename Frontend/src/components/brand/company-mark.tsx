@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
  */
 export function CompanyMark({
   name,
-  color,
+  color = "var(--border)",
   className,
   tone = "default",
 }: {
   name: string;
-  color: string;
+  color?: string;
   className?: string;
   tone?: "default" | "dark";
 }) {

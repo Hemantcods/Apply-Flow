@@ -18,10 +18,35 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { dailyVolume, funnel, stats, topCompanies } from "@/data/mock";
+import {
+  getActivity,
+  getApplications,
+  getCandidate,
+  getDashboardSummary,
+  getFunnel,
+  getTimeseries,
+  getTopCompanies,
+} from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const [summary, dailyVolume, funnel, topCompanies, activities, recent, candidate] =
+    await Promise.all([
+      getDashboardSummary(),
+      getTimeseries(14),
+      getFunnel(),
+      getTopCompanies(6),
+      getActivity(8),
+      getApplications({ pageSize: 6, sort: "-appliedAt" }).then(
+        (page) => page.items,
+      ),
+      getCandidate(),
+    ]);
+
+  const stats = summary.stats;
+  const greeting = candidate?.name
+    ? `Good afternoon, ${candidate.name.split(" ")[0]}`
+    : "Good afternoon";
   const weeklySent = dailyVolume
     .slice(-7)
     .reduce((sum, point) => sum + point.sent, 0);
@@ -30,8 +55,8 @@ export default function DashboardPage() {
     <>
       <PageHeader
         eyebrow="Overview"
-        title="Good afternoon, Hemant"
-        description={`You have sent ${stats.emailsSent} applications with ${stats.tailoredResumes} tailored resumes. ${stats.replies} recruiters replied, ${stats.interviews} interviews are in play, and ${stats.offers} offer is on the table.`}
+        title={greeting}
+        description={`You have sent ${stats.emailsSent} applications with ${stats.tailoredResumes} tailored resumes. ${stats.replies} recruiters replied, ${stats.interviews} interviews are in play, and ${stats.offers} offer${stats.offers === 1 ? " is" : "s are"} on the table.`}
         actions={
           <>
             <Button asChild variant="outline">
@@ -80,13 +105,13 @@ export default function DashboardPage() {
           label="Interviews"
           value={formatNumber(stats.interviews)}
           icon={CalendarCheck2}
-          hint={`${stats.offers} offer · ${stats.interviews - stats.offers} in progress`}
+          hint={`${stats.offers} offer · ${Math.max(0, stats.interviews - stats.offers)} in progress`}
           accent="primary"
         />
       </div>
 
       <div className="mt-4">
-        <PipelineStrip />
+        <PipelineStrip pipeline={summary.pipeline} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -113,14 +138,14 @@ export default function DashboardPage() {
             <VolumeChart data={dailyVolume} />
           </CardContent>
         </Card>
-        <SystemStatusCard />
+        <SystemStatusCard system={summary.system} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <RecentApplications />
+          <RecentApplications applications={recent} />
         </div>
-        <ActivityFeed />
+        <ActivityFeed activities={activities} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

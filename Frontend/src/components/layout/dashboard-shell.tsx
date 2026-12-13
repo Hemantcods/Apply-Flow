@@ -5,13 +5,28 @@ import { useState } from "react";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import type { Candidate, DashboardStats, SystemStatus } from "@/types";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  candidate,
+  stats,
+  system,
+}: {
+  children: React.ReactNode;
+  candidate: Candidate | null;
+  stats: DashboardStats;
+  system: SystemStatus;
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-black/20 lg:flex" />
+      <Sidebar
+        candidate={candidate}
+        stats={stats}
+        className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-black/20 lg:flex"
+      />
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -23,6 +38,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           />
           <div className="absolute inset-y-0 left-0 w-72 shadow-2xl">
             <Sidebar
+              candidate={candidate}
+              stats={stats}
               onNavigate={() => setMobileOpen(false)}
               className="h-full"
             />
@@ -39,7 +56,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       <div className="lg:pl-64">
-        <Topbar onOpenMenu={() => setMobileOpen(true)} />
+        <Topbar
+          onOpenMenu={() => setMobileOpen(true)}
+          candidate={candidate}
+          system={system}
+        />
         <main className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-7 sm:px-6 lg:px-8">
           {children}
         </main>

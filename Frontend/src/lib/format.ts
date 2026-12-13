@@ -1,8 +1,8 @@
 /**
  * Formatting helpers.
  *
- * All mock timestamps are anchored to a fixed reference date so that server
- * rendering and client hydration produce identical output.
+ * Timestamps are real ISO strings from the backend. `timeAgo` uses the current
+ * clock; server and client renders are close enough that hydration stays stable.
  */
 export const REFERENCE_NOW = new Date("2026-12-07T15:30:00.000Z");
 
@@ -48,7 +48,7 @@ export function formatTime(iso: string | null | undefined): string {
   }).format(new Date(iso));
 }
 
-export function timeAgo(iso: string | null | undefined, now: Date = REFERENCE_NOW): string {
+export function timeAgo(iso: string | null | undefined, now: Date = new Date()): string {
   if (!iso) return "—";
   const diff = now.getTime() - new Date(iso).getTime();
 
@@ -66,6 +66,16 @@ export function timeAgo(iso: string | null | undefined, now: Date = REFERENCE_NO
     return `${days}d ago`;
   }
   return formatDate(iso);
+}
+
+export function formatDurationMs(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms) || ms <= 0) return "—";
+  const totalSeconds = Math.round(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes > 0
+    ? `${minutes}m ${String(seconds).padStart(2, "0")}s`
+    : `${seconds}s`;
 }
 
 export function initials(name: string): string {

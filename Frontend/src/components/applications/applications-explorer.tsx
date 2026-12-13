@@ -20,11 +20,17 @@ import {
 } from "@/components/ui/table";
 import { applicationStatusMeta } from "@/lib/constants";
 import { formatDateTime, timeAgo } from "@/lib/format";
-import type { Application, ApplicationStatus } from "@/types";
+import type { Application, ApplicationStatus, Candidate } from "@/types";
 
 const PAGE_SIZE = 12;
 
-export function ApplicationsExplorer({ data }: { data: Application[] }) {
+export function ApplicationsExplorer({
+  data,
+  candidate,
+}: {
+  data: Application[];
+  candidate: Candidate;
+}) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | ApplicationStatus>("all");
   const [company, setCompany] = useState("all");
@@ -139,7 +145,7 @@ export function ApplicationsExplorer({ data }: { data: Application[] }) {
         ) : (
           <span className="hidden shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground lg:flex">
             <SlidersHorizontal className="size-3.5" />
-            Demo data
+            {data.length} total
           </span>
         )}
       </div>
@@ -285,6 +291,7 @@ export function ApplicationsExplorer({ data }: { data: Application[] }) {
       {selected ? (
         <ApplicationPreviewDialog
           application={selected}
+          candidate={candidate}
           onClose={() => setSelected(null)}
         />
       ) : null}

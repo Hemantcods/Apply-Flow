@@ -28,18 +28,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { scrapeRuns, stats, systemStatus } from "@/data/mock";
 import { scrapeStatusMeta } from "@/lib/constants";
-import { formatNumber, timeAgo } from "@/lib/format";
+import {
+  getScrapeJobs,
+  getScrapeJobStats,
+  getSystemStatus,
+  toScrapeRun,
+} from "@/lib/data";
+import { formatDurationMs, formatNumber, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Scrape",
 };
 
-export default function ScrapePage() {
-  const jobsCreated = scrapeRuns.reduce((sum, run) => sum + run.jobsCreated, 0);
-  const postsKept = scrapeRuns.reduce((sum, run) => sum + run.postsKept, 0);
+export default async function ScrapePage() {
+  const [scrapePage, stats, system] = await Promise.all([
+    getScrapeJobs({ pageSize: 100, sort: "-createdAt" }),
+    getScrapeJobStats(7),
+    getSystemStatus(),
+  ]);
+  const runs = scrapePage.items.map(toScrapeRun);
 
   return (
     <>
@@ -57,7 +66,7 @@ export default function ScrapePage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Scrape runs"
-          value={formatNumber(scrapeRuns.length)}
+          value={formatNumber(stats.runs)}
           icon={Radar}
           hint="Last 7 days"
           accent="primary"
@@ -66,19 +75,19 @@ export default function ScrapePage() {
           label="Posts scanned"
           value={formatNumber(stats.postsScanned)}
           icon={Database}
-          hint={`${formatNumber(postsKept)} kept for contact`}
+          hint={`${formatNumber(stats.postsKept)} kept for contact`}
           accent="airmail"
         />
         <StatCard
           label="Jobs created"
-          value={formatNumber(jobsCreated)}
+          value={formatNumber(stats.jobsCreated)}
           icon={BriefcaseBusiness}
           hint="Extracted by AI"
           accent="brass"
         />
         <StatCard
           label="Avg duration"
-          value="1m 56s"
+          value={stats.avgDurationMs ? formatDurationMs(stats.avgDurationMs) : "—"}
           icon={Clock3}
           hint="Per completed run"
           accent="primary"
@@ -101,13 +110,27 @@ export default function ScrapePage() {
                 {
                   label: "LinkedIn session",
                   detail:
-                    systemStatus.linkedin === "connected"
+                    system.linkedin === "connected"
                       ? "Cookie is fresh"
-                      : "Needs reconnecting",
-                  ok: systemStatus.linkedin === "connected",
+                      : system.linkedin === "expired"
+                        ? "Session expired"
+                        : "Needs reconnecting",
+                  ok: system.linkedin === "connected",
                 },
-                { label: "Gmail sender", detail: "Ready to send", ok: true },
-                { label: "AI extraction", detail: "Model responding", ok: true },
+                {
+                  label: "Gmail sender",
+                  detail:
+                    system.gmail === "connected"
+                      ? "Ready to send"
+                      : "Not configured",
+                  ok: system.gmail === "connected",
+                },
+                {
+                  label: "AI extraction",
+                  detail:
+                    system.ai === "operational" ? "Model responding" : "Degraded",
+                  ok: system.ai === "operational",
+                },
               ].map((row) => (
                 <div
                   key={row.label}
@@ -142,8 +165,8 @@ export default function ScrapePage() {
                 A scrape takes one to three minutes
               </p>
               <p className="mt-1 leading-relaxed text-foreground/70">
-                A headed browser opens on the server. Keep the backend running and
-                the LinkedIn session fresh while it reads.
+                A headed browser opens on the server. Keep the backend running
+                and the LinkedIn session fresh while it reads.
               </p>
             </div>
           </CardContent>
@@ -156,79 +179,85 @@ export default function ScrapePage() {
             <CardTitle>Scrape history</CardTitle>
             <CardDescription>Every run, with what it found and kept.</CardDescription>
           </div>
-          <Badge variant="muted">{scrapeRuns.length} runs</Badge>
+          <Badge variant="muted">{runs.length} runs</Badge>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Query</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden sm:table-cell">Found</TableHead>
-                <TableHead className="hidden sm:table-cell">Kept</TableHead>
-                <TableHead className="hidden md:table-cell">Jobs</TableHead>
-                <TableHead className="hidden lg:table-cell">Started</TableHead>
-                <TableHead className="hidden lg:table-cell">Duration</TableHead>
-                <TableHead className="w-20" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {scrapeRuns.map((run) => {
-                const meta = scrapeStatusMeta[run.status];
-                return (
-                  <TableRow key={run.id}>
-                    <TableCell>
-                      <p className="text-[13px] font-medium">{run.query}</p>
-                      <p className="font-mono text-[10px] text-muted-foreground">
-                        {run.id}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-[2px] border px-1.5 py-0.5 text-[11px] font-medium",
-                          meta.className,
-                        )}
-                      >
-                        <span className={cn("size-1.5", meta.dot)} />
-                        {meta.label}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden font-mono text-[12px] tabular-nums sm:table-cell">
-                      {run.postsFound}
-                    </TableCell>
-                    <TableCell className="hidden font-mono text-[12px] tabular-nums sm:table-cell">
-                      {run.postsKept}
-                    </TableCell>
-                    <TableCell className="hidden font-mono text-[12px] tabular-nums md:table-cell">
-                      {run.jobsCreated}
-                    </TableCell>
-                    <TableCell className="hidden text-[12px] text-muted-foreground lg:table-cell">
-                      {timeAgo(run.startedAt)}
-                    </TableCell>
-                    <TableCell className="hidden font-mono text-[12px] text-muted-foreground lg:table-cell">
-                      {run.duration}
-                    </TableCell>
-                    <TableCell>
-                      {run.status === "failed" ? (
+          {runs.length === 0 ? (
+            <p className="px-6 py-10 text-center text-[12px] text-muted-foreground">
+              No scrape runs yet. Start one above to fill the pipeline.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Query</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Found</TableHead>
+                  <TableHead className="hidden sm:table-cell">Kept</TableHead>
+                  <TableHead className="hidden md:table-cell">Jobs</TableHead>
+                  <TableHead className="hidden lg:table-cell">Started</TableHead>
+                  <TableHead className="hidden lg:table-cell">Duration</TableHead>
+                  <TableHead className="w-20" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {runs.map((run) => {
+                  const meta = scrapeStatusMeta[run.status];
+                  return (
+                    <TableRow key={run.id}>
+                      <TableCell>
+                        <p className="text-[13px] font-medium">{run.query}</p>
+                        <p className="font-mono text-[10px] text-muted-foreground">
+                          {run.id}
+                        </p>
+                      </TableCell>
+                      <TableCell>
                         <span
-                          title={run.error}
-                          className="inline-flex items-center gap-1 text-[11px] text-destructive"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-[2px] border px-1.5 py-0.5 text-[11px] font-medium",
+                            meta.className,
+                          )}
                         >
-                          <AlertCircle className="size-3.5" />
-                          Error
+                          <span className={cn("size-1.5", meta.dot)} />
+                          {meta.label}
                         </span>
-                      ) : (
-                        <Button asChild variant="ghost" size="sm">
-                          <Link href="/dashboard/jobs">View</Link>
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-[12px] tabular-nums sm:table-cell">
+                        {run.postsFound}
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-[12px] tabular-nums sm:table-cell">
+                        {run.postsKept}
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-[12px] tabular-nums md:table-cell">
+                        {run.jobsCreated}
+                      </TableCell>
+                      <TableCell className="hidden text-[12px] text-muted-foreground lg:table-cell">
+                        {timeAgo(run.startedAt)}
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-[12px] text-muted-foreground lg:table-cell">
+                        {run.duration}
+                      </TableCell>
+                      <TableCell>
+                        {run.status === "failed" ? (
+                          <span
+                            title={run.error}
+                            className="inline-flex items-center gap-1 text-[11px] text-destructive"
+                          >
+                            <AlertCircle className="size-3.5" />
+                            Error
+                          </span>
+                        ) : (
+                          <Button asChild variant="ghost" size="sm">
+                            <Link href="/dashboard/jobs">View</Link>
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </>

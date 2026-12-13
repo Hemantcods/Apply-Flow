@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  Download,
-  Mail,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Download, Mail, RefreshCw, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { StatusBadge } from "@/components/applications/status-badge";
@@ -25,17 +20,41 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { candidate } from "@/data/mock";
+import { postJson } from "@/lib/api/client";
+import { downloadUrl } from "@/lib/api/paths";
 import { formatDateTime, timeAgo } from "@/lib/format";
-import type { Application } from "@/types";
+import type { Application, Candidate } from "@/types";
 
 export function ApplicationPreviewDialog({
   application,
+  candidate,
   onClose,
 }: {
   application: Application;
+  candidate: Candidate;
   onClose: () => void;
 }) {
+  const router = useRouter();
+  const [resending, setResending] = useState(false);
+
+  async function resend() {
+    setResending(true);
+    try {
+      await postJson(`/applications/${application.id}/resend`);
+      toast.success("Email re-queued", {
+        description: `A follow-up to ${application.recruiterEmail} is on its way.`,
+      });
+      router.refresh();
+    } catch (error) {
+      toast.error("Could not resend", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setResending(false);
+    }
+  }
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-4xl">
@@ -165,6 +184,7 @@ export function ApplicationPreviewDialog({
 
             <TabsContent value="resume">
               <ResumePaper
+                candidate={candidate}
                 summary={application.tailoredSummary}
                 matchedSkills={application.matchedSkills}
                 tailoredFor={{
@@ -237,26 +257,15 @@ export function ApplicationPreviewDialog({
           <span className="mr-auto hidden text-[11px] text-muted-foreground sm:block">
             Application ID {application.id}
           </span>
-          <Button
-            variant="outline"
-            onClick={() =>
-              toast.success("Preparing download", {
-                description: `${application.company} tailored resume (demo).`,
-              })
-            }
-          >
-            <Download />
-            Download resume
+          <Button variant="outline" asChild>
+            <a href={downloadUrl(`/applications/${application.id}/resume`)}>
+              <Download />
+              Download resume
+            </a>
           </Button>
-          <Button
-            onClick={() =>
-              toast.success("Email re-queued", {
-                description: `A follow-up to ${application.recruiterEmail} would be sent in live mode.`,
-              })
-            }
-          >
-            <RefreshCw />
-            Resend email
+          <Button onClick={resend} disabled={resending}>
+            <RefreshCw className={resending ? "animate-spin" : undefined} />
+            {resending ? "Re-queuing…" : "Resend email"}
           </Button>
         </DialogFooter>
       </DialogContent>

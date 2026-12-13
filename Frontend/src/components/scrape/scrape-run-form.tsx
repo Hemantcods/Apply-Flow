@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -25,63 +26,135 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
+import { getJson, newIdempotencyKey, postJson } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import type { ScrapeJobApi, ScrapeJobStatus } from "@/types";
 
-const PHASES = [
-  { at: 0, label: "Opening LinkedIn session" },
-  { at: 25, label: "Scrolling last 24 hours of posts" },
-  { at: 55, label: "Filtering posts with recruiter emails" },
-  { at: 75, label: "Extracting structured jobs with AI" },
-  { at: 95, label: "Saving jobs to your pipeline" },
-];
+const TERMINAL: ScrapeJobStatus[] = ["completed", "failed", "cancelled"];
+
+const PHASE_LABEL: Record<ScrapeJobStatus, string> = {
+  queued: "Queued",
+  scraping: "Reading the last 24 hours of posts",
+  filtering: "Filtering posts with recruiter emails",
+  ready_for_review: "Ready for review",
+  extracting: "Extracting structured jobs with AI",
+  completed: "Scrape complete",
+  failed: "Scrape failed",
+  cancelled: "Scrape cancelled",
+};
+
+const POLL_MS = 2000;
 
 export function ScrapeRunForm() {
+  const router = useRouter();
   const [query, setQuery] = useState("react typescript remote");
   const [postedWithin, setPostedWithin] = useState("24");
   const [maxPosts, setMaxPosts] = useState("25");
   const [requireEmail, setRequireEmail] = useState(true);
   const [autoProcess, setAutoProcess] = useState(true);
 
-  const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [done, setDone] = useState(false);
+  const [job, setJob] = useState<ScrapeJobApi | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  const running = job !== null && !TERMINAL.includes(job.status);
+  const done = job?.status === "completed";
+  const failed = job?.status === "failed" || job?.status === "cancelled";
 
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setProgress((value) => Math.min(100, value + 4));
-    }, 220);
-    return () => clearInterval(id);
-  }, [running]);
+    if (!job || TERMINAL.includes(job.status)) return;
+    let disposed = false;
 
-  useEffect(() => {
-    if (!running || progress < 100) return;
-    setRunning(false);
-    setDone(true);
-    toast.success("Scrape completed", {
-      description: "86 posts scanned · 24 kept · 21 jobs extracted (demo).",
-    });
-  }, [progress, running]);
+    const timer = setInterval(async () => {
+      try {
+        const next = await getJson<ScrapeJobApi>(`/scrape-jobs/${job.id}`);
+        if (disposed) return;
+        setJob(next);
 
-  function start(event: React.FormEvent<HTMLFormElement>) {
+        if (TERMINAL.includes(next.status)) {
+          if (next.status === "completed") {
+            toast.success("Scrape completed", {
+              description: `${next.counts.found} posts scanned · ${next.counts.kept} kept · ${next.counts.jobsCreated} jobs extracted.`,
+            });
+          } else if (next.status === "failed") {
+            toast.error("Scrape failed", {
+              description: next.error || "Check the backend logs for details.",
+            });
+          }
+          router.refresh();
+        }
+      } catch (error) {
+        if (disposed) return;
+        toast.error("Lost track of the scrape", {
+          description:
+            error instanceof Error ? error.message : "Unexpected error.",
+        });
+      }
+    }, POLL_MS);
+
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, [job, router]);
+
+  async function start(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!query.trim()) {
       toast.error("Enter a search query first");
       return;
     }
-    setProgress(0);
-    setDone(false);
-    setRunning(true);
+
+    setStarting(true);
+    try {
+      const created = await postJson<ScrapeJobApi>(
+        "/scrape-jobs",
+        {
+          query: query.trim(),
+          maxPosts: Number(maxPosts),
+          postedWithinHours: Number(postedWithin),
+          requireEmail,
+          autoProcess,
+        },
+        { "Idempotency-Key": newIdempotencyKey() },
+      );
+      setJob(created);
+      toast.info("Scrape queued", {
+        description: "A browser is opening on the server. This takes a minute or two.",
+      });
+    } catch (error) {
+      toast.error("Could not start the scrape", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setStarting(false);
+    }
   }
 
-  function cancel() {
-    setRunning(false);
-    setProgress(0);
-    toast.info("Scrape cancelled");
+  async function cancel() {
+    if (!job) return;
+    setCancelling(true);
+    try {
+      const next = await postJson<ScrapeJobApi>(
+        `/scrape-jobs/${job.id}/cancel`,
+      );
+      setJob(next);
+      toast.info("Scrape cancelled");
+      router.refresh();
+    } catch (error) {
+      toast.error("Could not cancel", {
+        description:
+          error instanceof Error ? error.message : "Unexpected error.",
+      });
+    } finally {
+      setCancelling(false);
+    }
   }
 
-  const activePhase =
-    [...PHASES].reverse().find((phase) => progress >= phase.at) ?? PHASES[0];
+  const busy = running || starting;
+  const progress = job?.progress ?? 0;
+  const phase = job ? PHASE_LABEL[job.status] : "Queued";
 
   return (
     <Card>
@@ -90,7 +163,8 @@ export function ScrapeRunForm() {
           <div>
             <CardTitle className="text-base">Start a new scrape</CardTitle>
             <CardDescription>
-              JobPilot opens a browser on the server and reads recent LinkedIn posts.
+              JobPilot opens a browser on the server and reads recent LinkedIn
+              posts.
             </CardDescription>
           </div>
           <span className="flex size-9 items-center justify-center border border-primary/25 bg-primary/[0.07] text-primary">
@@ -107,7 +181,7 @@ export function ScrapeRunForm() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="e.g. react typescript remote"
-              disabled={running}
+              disabled={busy}
             />
             <p className="text-xs text-muted-foreground">
               Searches LinkedIn content — hiring posts, not the jobs board.
@@ -121,7 +195,7 @@ export function ScrapeRunForm() {
                 id="posted"
                 value={postedWithin}
                 onChange={(event) => setPostedWithin(event.target.value)}
-                disabled={running}
+                disabled={busy}
               >
                 <option value="1">Last hour</option>
                 <option value="24">Last 24 hours</option>
@@ -134,7 +208,7 @@ export function ScrapeRunForm() {
                 id="max"
                 value={maxPosts}
                 onChange={(event) => setMaxPosts(event.target.value)}
-                disabled={running}
+                disabled={busy}
               >
                 <option value="10">10 posts</option>
                 <option value="25">25 posts</option>
@@ -150,11 +224,13 @@ export function ScrapeRunForm() {
                 type="checkbox"
                 checked={requireEmail}
                 onChange={(event) => setRequireEmail(event.target.checked)}
-                disabled={running}
+                disabled={busy}
                 className="mt-0.5 size-4 accent-[var(--primary)]"
               />
               <span>
-                <span className="block text-sm font-medium">Require a recruiter email</span>
+                <span className="block text-sm font-medium">
+                  Require a recruiter email
+                </span>
                 <span className="block text-xs text-muted-foreground">
                   Skip posts without a contactable address.
                 </span>
@@ -165,11 +241,13 @@ export function ScrapeRunForm() {
                 type="checkbox"
                 checked={autoProcess}
                 onChange={(event) => setAutoProcess(event.target.checked)}
-                disabled={running}
+                disabled={busy}
                 className="mt-0.5 size-4 accent-[var(--primary)]"
               />
               <span>
-                <span className="block text-sm font-medium">Extract jobs automatically</span>
+                <span className="block text-sm font-medium">
+                  Extract jobs automatically
+                </span>
                 <span className="block text-xs text-muted-foreground">
                   Run AI extraction as soon as the scrape finishes.
                 </span>
@@ -177,71 +255,88 @@ export function ScrapeRunForm() {
             </label>
           </div>
 
-          {running || done ? (
+          {job ? (
             <div className="border border-border p-4">
               <div className="flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-2 font-medium">
                   {running ? (
                     <Loader2 className="size-4 animate-spin text-primary" />
-                  ) : (
+                  ) : done ? (
                     <CheckCircle2 className="size-4 text-success" />
+                  ) : (
+                    <X className="size-4 text-destructive" />
                   )}
-                  {done ? "Scrape complete" : activePhase.label}
+                  {phase}
                 </span>
-                <span className="tabular-nums text-muted-foreground">{progress}%</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {Math.round(progress)}%
+                </span>
               </div>
               <Progress value={progress} className="mt-2" />
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                 {[
-                  { label: "Posts found", value: done ? 86 : Math.round(progress * 0.86) },
-                  { label: "Kept", value: done ? 24 : Math.round(progress * 0.24) },
-                  { label: "Jobs", value: done ? 21 : Math.round(progress * 0.21) },
+                  { label: "Posts found", value: job.counts.found },
+                  { label: "Kept", value: job.counts.kept },
+                  { label: "Jobs", value: job.counts.jobsCreated },
                 ].map((item) => (
                   <div key={item.label} className="bg-muted/50 p-2">
                     <p className="font-display text-[20px] leading-none tabular-nums">
                       {item.value}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{item.label}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {item.label}
+                    </p>
                   </div>
                 ))}
               </div>
-              {done ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge variant="success">
-                    <Sparkles className="size-3" />
-                    21 jobs ready to review
-                  </Badge>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setDone(false);
-                      setProgress(0);
-                    }}
-                  >
-                    Run another
-                  </Button>
-                </div>
-              ) : (
+
+              {failed && job.error ? (
+                <p className="mt-3 border border-destructive/30 bg-destructive/[0.06] px-3 py-2 text-[11px] text-destructive">
+                  {job.error}
+                </p>
+              ) : null}
+
+              {running ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="mt-3"
                   onClick={cancel}
+                  disabled={cancelling}
                 >
                   <X />
-                  Cancel scrape
+                  {cancelling ? "Cancelling…" : "Cancel scrape"}
                 </Button>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {done ? (
+                    <Badge variant="success">
+                      <Sparkles className="size-3" />
+                      {job.counts.jobsCreated} jobs ready to review
+                    </Badge>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setJob(null)}
+                  >
+                    Run another
+                  </Button>
+                </div>
               )}
             </div>
           ) : null}
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button type="submit" disabled={running} className={cn(running && "opacity-70")}>
+            <Button
+              type="submit"
+              disabled={busy}
+              className={cn(busy && "opacity-70")}
+            >
               <Play />
-              {running ? "Scraping…" : "Start scrape"}
+              {starting ? "Starting…" : running ? "Scraping…" : "Start scrape"}
             </Button>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="size-3.5 text-success" />

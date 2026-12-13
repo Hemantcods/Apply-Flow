@@ -7,54 +7,66 @@ import {
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { systemStatus } from "@/data/mock";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { SystemStatus } from "@/types";
 
-const rows: {
-  label: string;
-  detail: string;
-  status: "ok" | "warn";
-  icon: LucideIcon;
-}[] = [
-  {
-    label: "LinkedIn session",
-    detail: systemStatus.linkedin === "connected" ? "Connected" : "Needs attention",
-    status: systemStatus.linkedin === "connected" ? "ok" : "warn",
-    icon: Link2,
-  },
-  {
-    label: "Gmail sender",
-    detail: systemStatus.gmail === "connected" ? "Connected" : "Error",
-    status: systemStatus.gmail === "connected" ? "ok" : "warn",
-    icon: MailCheck,
-  },
-  {
-    label: "AI extraction",
-    detail: systemStatus.ai === "operational" ? "Operational" : "Degraded",
-    status: systemStatus.ai === "operational" ? "ok" : "warn",
-    icon: BrainCircuit,
-  },
-  {
-    label: "MongoDB",
-    detail: "Connected",
-    status: "ok",
-    icon: Database,
-  },
-];
+export function SystemStatusCard({ system }: { system: SystemStatus }) {
+  const rows: {
+    label: string;
+    detail: string;
+    status: "ok" | "warn";
+    icon: LucideIcon;
+  }[] = [
+    {
+      label: "LinkedIn session",
+      detail:
+        system.linkedin === "connected"
+          ? "Connected"
+          : system.linkedin === "expired"
+            ? "Session expired"
+            : "Not connected",
+      status: system.linkedin === "connected" ? "ok" : "warn",
+      icon: Link2,
+    },
+    {
+      label: "Gmail sender",
+      detail: system.gmail === "connected" ? "Connected" : "Error",
+      status: system.gmail === "connected" ? "ok" : "warn",
+      icon: MailCheck,
+    },
+    {
+      label: "AI extraction",
+      detail: system.ai === "operational" ? "Operational" : "Degraded",
+      status: system.ai === "operational" ? "ok" : "warn",
+      icon: BrainCircuit,
+    },
+    {
+      label: "MongoDB",
+      detail: system.database === "ok" ? "Connected" : "Error",
+      status: system.database === "ok" ? "ok" : "warn",
+      icon: Database,
+    },
+  ];
 
-export function SystemStatusCard() {
+  const healthy = rows.every((row) => row.status === "ok");
+
   return (
     <Card className="h-full">
       <CardHeader className="border-b border-border/70 pb-3">
         <div className="flex items-center justify-between">
           <CardTitle>Desk status</CardTitle>
-          <span className="stamp-mark -rotate-1 border-success px-2 py-0.5 text-[10px] text-success">
-            Healthy
+          <span
+            className={cn(
+              "stamp-mark -rotate-1 px-2 py-0.5 text-[10px]",
+              healthy ? "border-success text-success" : "border-warning text-warning",
+            )}
+          >
+            {healthy ? "Healthy" : "Attention"}
           </span>
         </div>
         <p className="text-[12px] text-muted-foreground">
-          Checked {timeAgo(systemStatus.lastCheckedAt)}
+          Checked {timeAgo(system.lastCheckedAt)}
         </p>
       </CardHeader>
       <CardContent className="pt-1">
@@ -92,7 +104,8 @@ export function SystemStatusCard() {
           })}
         </div>
         <p className="mt-3 border border-border bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-          Demo data. Service checks are simulated and not connected to the backend.
+          Live checks from the backend · v{system.version} · uptime{" "}
+          {Math.floor(system.uptimeSeconds / 60)}m
         </p>
       </CardContent>
     </Card>

@@ -9,53 +9,53 @@ import {
 import Link from "next/link";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { stats } from "@/data/mock";
 import { formatNumber } from "@/lib/format";
+import type { PipelineStats } from "@/types";
 
-const stages = [
-  {
-    label: "Scrape",
-    value: stats.postsScanned,
-    suffix: "posts",
-    icon: Radar,
-    href: "/dashboard/scrape",
-    tone: "text-airmail",
-  },
-  {
-    label: "Extract",
-    value: stats.activeJobs,
-    suffix: "jobs",
-    icon: BriefcaseBusiness,
-    href: "/dashboard/jobs",
-    tone: "text-airmail",
-  },
-  {
-    label: "Tailor",
-    value: stats.tailoredResumes,
-    suffix: "resumes",
-    icon: FilePenLine,
-    href: "/dashboard/applications",
-    tone: "text-primary",
-  },
-  {
-    label: "Send",
-    value: stats.emailsSent,
-    suffix: "emails",
-    icon: MailCheck,
-    href: "/dashboard/applications",
-    tone: "text-primary",
-  },
-  {
-    label: "Track",
-    value: stats.replies,
-    suffix: "replies",
-    icon: Reply,
-    href: "/dashboard/applications",
-    tone: "text-brass",
-  },
-];
+export function PipelineStrip({ pipeline }: { pipeline: PipelineStats }) {
+  const stages = [
+    {
+      label: "Scrape",
+      value: pipeline.postsScanned,
+      suffix: "posts",
+      icon: Radar,
+      href: "/dashboard/scrape",
+      tone: "text-airmail",
+    },
+    {
+      label: "Extract",
+      value: pipeline.activeJobs,
+      suffix: "jobs",
+      icon: BriefcaseBusiness,
+      href: "/dashboard/jobs",
+      tone: "text-airmail",
+    },
+    {
+      label: "Tailor",
+      value: pipeline.tailoredResumes,
+      suffix: "resumes",
+      icon: FilePenLine,
+      href: "/dashboard/applications",
+      tone: "text-primary",
+    },
+    {
+      label: "Send",
+      value: pipeline.emailsSent,
+      suffix: "emails",
+      icon: MailCheck,
+      href: "/dashboard/applications",
+      tone: "text-primary",
+    },
+    {
+      label: "Track",
+      value: pipeline.replies,
+      suffix: "replies",
+      icon: Reply,
+      href: "/dashboard/applications",
+      tone: "text-brass",
+    },
+  ];
 
-export function PipelineStrip() {
   return (
     <Card>
       <CardContent className="p-0">

@@ -53,11 +53,15 @@ export interface Candidate {
   projects: ProjectItem[];
   education: { school: string; degree: string; period: string }[];
   certifications: string[];
+  parsedAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Application {
   id: string;
-  resumeId: string;
+  batchId: string | null;
+  resumeId: string | null;
+  jobId: string | null;
   jobTitle: string;
   company: string;
   companyColor: string;
@@ -76,6 +80,9 @@ export interface Application {
   matchedSkills: string[];
   jobSummary: string;
   sourceUrl: string;
+  error?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Job {
@@ -94,6 +101,10 @@ export interface Job {
   source: string;
   status: JobStatus;
   sourceUrl: string;
+  jobSummary?: string;
+  scrapeJobId?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface ScrapeRun {
@@ -148,5 +159,153 @@ export interface SystemStatus {
   linkedin: "connected" | "expired" | "missing";
   gmail: "connected" | "error";
   ai: "operational" | "degraded";
+  database: "ok" | "error";
   lastCheckedAt: string;
+  version: string;
+  uptimeSeconds: number;
+}
+
+export interface ApiMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  meta: ApiMeta;
+}
+
+export interface PipelineStats {
+  postsScanned: number;
+  activeJobs: number;
+  tailoredResumes: number;
+  emailsSent: number;
+  replies: number;
+}
+
+export interface DashboardSummary {
+  stats: DashboardStats;
+  system: SystemStatus;
+  pipeline: PipelineStats;
+}
+
+export interface TailoredResume {
+  id: string;
+  applicationId: string | null;
+  jobTitle: string;
+  company: string;
+  summary: string;
+  matchedSkills: string[];
+  fileName: string;
+  createdAt: string | null;
+}
+
+export interface CandidateStats {
+  tailored: number;
+  base: number;
+  avgMatchedSkills: number;
+}
+
+export interface JobStats {
+  total: number;
+  withEmail: number;
+  applied: number;
+  new: number;
+  shortlisted: number;
+  ignored: number;
+  scrapeJobs: number;
+}
+
+export interface ScrapeJobStats {
+  runs: number;
+  postsScanned: number;
+  postsKept: number;
+  jobsCreated: number;
+  avgDurationMs: number;
+}
+
+export type ScrapeJobStatus =
+  | "queued"
+  | "scraping"
+  | "filtering"
+  | "ready_for_review"
+  | "extracting"
+  | "completed"
+  | "failed"
+  | "cancelled";
+
+export interface ScrapeJobApi {
+  id: string;
+  query: string;
+  status: ScrapeJobStatus;
+  stage: string;
+  progress: number;
+  options: {
+    maxPosts: number;
+    postedWithinHours: number;
+    requireEmail: boolean;
+    autoProcess: boolean;
+  };
+  counts: {
+    found: number;
+    kept: number;
+    withEmail: number;
+    processed: number;
+    jobsCreated: number;
+    failed: number;
+  };
+  durationMs: number | null;
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export type ApplicationBatchStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "cancelled";
+
+export interface ApplicationBatch {
+  id: string;
+  status: ApplicationBatchStatus;
+  mode: "dry_run" | "live";
+  totalJobs: number;
+  counts: {
+    processed: number;
+    sent: number;
+    failed: number;
+    skipped: number;
+  };
+  progress: number;
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface ApplicationStatsResponse {
+  stats: DashboardStats;
+  funnel: FunnelStage[];
+}
+
+export interface SystemSettings {
+  dryRunDefault: boolean;
+  maxApplications: number;
+  dailyCap: number;
+  blockedDomains: string[];
+  senderEmail: string;
+  llmProvider: string;
+  llmModel: string;
+  linkedinSession: {
+    connected: boolean;
+    expiresAt: string | null;
+    lastCheckedAt: string;
+  };
 }

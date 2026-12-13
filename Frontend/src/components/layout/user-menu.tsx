@@ -14,15 +14,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SESSION_COOKIE } from "@/lib/constants";
-import { candidate } from "@/data/mock";
+import { logout } from "@/lib/api/client";
 import { initials } from "@/lib/format";
+import type { Candidate } from "@/types";
 
-export function UserMenu() {
+export function UserMenu({ candidate }: { candidate: Candidate | null }) {
   const router = useRouter();
 
-  function signOut() {
-    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  async function signOut() {
+    try {
+      await logout();
+    } catch {
+      // Even if the backend is unreachable, clear the client view.
+    }
     toast.success("Signed out");
     router.push("/login");
   }
@@ -36,15 +40,21 @@ export function UserMenu() {
           aria-label="Account menu"
         >
           <Avatar className="size-8 border border-border">
-            <AvatarFallback>{initials(candidate.name)}</AvatarFallback>
+            <AvatarFallback>
+              {candidate ? initials(candidate.name) : "—"}
+            </AvatarFallback>
           </Avatar>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Signed in as</DropdownMenuLabel>
         <div className="px-2.5 pb-2">
-          <p className="text-sm font-medium">{candidate.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{candidate.email}</p>
+          <p className="text-sm font-medium">
+            {candidate?.name ?? "No profile yet"}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {candidate?.email ?? "Upload a resume to get started"}
+          </p>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

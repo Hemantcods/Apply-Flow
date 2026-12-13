@@ -6,14 +6,21 @@ import { ApplicationsExplorer } from "@/components/applications/applications-exp
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { applications, stats } from "@/data/mock";
+import { getApplicationStats, getApplications, getCandidate } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Applications",
 };
 
-export default function ApplicationsPage() {
+export default async function ApplicationsPage() {
+  const [applicationsPage, statsResponse, candidate] = await Promise.all([
+    getApplications({ pageSize: 100, sort: "-appliedAt" }),
+    getApplicationStats(),
+    getCandidate(),
+  ]);
+  const stats = statsResponse.stats;
+
   return (
     <>
       <PageHeader
@@ -59,7 +66,22 @@ export default function ApplicationsPage() {
       </div>
 
       <div className="mt-4">
-        <ApplicationsExplorer data={applications} />
+        {candidate ? (
+          <ApplicationsExplorer
+            data={applicationsPage.items}
+            candidate={candidate}
+          />
+        ) : (
+          <div className="rounded-[2px] border border-border bg-card px-6 py-16 text-center">
+            <p className="text-sm font-medium">No candidate profile yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Upload a base resume before sending applications.
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-4">
+              <Link href="/dashboard/candidates">Upload a resume</Link>
+            </Button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -6,23 +6,32 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/brand/logo";
-import { SESSION_COOKIE, navItems } from "@/lib/constants";
-import { candidate, stats } from "@/data/mock";
+import { logout } from "@/lib/api/client";
+import { navItems } from "@/lib/constants";
 import { formatNumber, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { Candidate, DashboardStats } from "@/types";
 
 export function Sidebar({
   className,
   onNavigate,
+  candidate,
+  stats,
 }: {
   className?: string;
   onNavigate?: () => void;
+  candidate: Candidate | null;
+  stats: DashboardStats;
 }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  function signOut() {
-    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  async function signOut() {
+    try {
+      await logout();
+    } catch {
+      // Even if the backend is unreachable, clear the client view.
+    }
     toast.success("Signed out");
     router.push("/login");
   }
@@ -151,13 +160,15 @@ export function Sidebar({
 
       <div className="flex items-center gap-2.5 border-t border-white/10 p-3">
         <span className="flex size-8 items-center justify-center rounded-[2px] border border-white/15 text-[11px] font-medium text-[#cfe4d7]">
-          {initials(candidate.name)}
+          {candidate ? initials(candidate.name) : "—"}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-white">
-            {candidate.name}
+            {candidate?.name ?? "No profile yet"}
           </p>
-          <p className="truncate text-[10px] text-white/35">{candidate.email}</p>
+          <p className="truncate text-[10px] text-white/35">
+            {candidate?.email ?? "Upload a resume to get started"}
+          </p>
         </div>
         <button
           type="button"
