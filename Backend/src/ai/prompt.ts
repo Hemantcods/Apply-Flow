@@ -80,8 +80,20 @@ Return ONLY valid JSON.
       "company": "",
       "summary": ""
     }
+  ],
+  "education": [
+    {
+      "school": "",
+      "degree": "",
+      "period": ""
+    }
   ]
 }
+
+Rules:
+- Copy values exactly as written in the resume; do not invent schools, degrees or dates.
+- Include every education entry, including school-level qualifications.
+- Use "" for a field that is not present.
 
 Resume:
 ${resumeText}`;

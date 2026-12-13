@@ -6,6 +6,11 @@ import { JsonPromptForResume } from "../../ai/prompt";
 import { extractResumeText } from "../resume/parser";
 import { TailoredResumeModel } from "../resume/tailoredResume.model";
 import { Candidate, CandidateDocument, CandidateModel } from "./candidate.model";
+import {
+  extractEducation,
+  normaliseEducation,
+  ParsedEducation,
+} from "./education";
 
 export interface ParsedResume {
   name?: string;
@@ -17,6 +22,7 @@ export interface ParsedResume {
   experienceYears?: string;
   projects?: { name?: string; skillsUsed?: string[]; summary?: string }[];
   experience?: { title?: string; company?: string; summary?: string }[];
+  education?: { school?: string; degree?: string; period?: string }[];
 }
 
 export async function getCandidateOrNull(): Promise<CandidateDocument | null> {
@@ -32,6 +38,44 @@ export async function getCandidateOrThrow(): Promise<CandidateDocument> {
       "RESUME_MISSING",
     );
   }
+  return candidate;
+}
+
+/**
+ * One-time repair for records parsed before education was extracted: read the
+ * stored DOCX and fill the empty education list from its text. Runs only while
+ * the list is empty, so once populated it becomes a no-op.
+ */
+export async function ensureCandidateEducation(
+  candidate: CandidateDocument | null,
+): Promise<CandidateDocument | null> {
+  if (!candidate || candidate.education?.length) {
+    return candidate;
+  }
+
+  const storedPath = candidate.resumeFilePath;
+  if (!storedPath) {
+    return candidate;
+  }
+
+  const absolute = path.isAbsolute(storedPath)
+    ? storedPath
+    : path.resolve(process.cwd(), storedPath);
+  if (!fs.existsSync(absolute)) {
+    return candidate;
+  }
+
+  try {
+    const text = await extractResumeText(absolute);
+    const education = extractEducation(text);
+    if (education.length) {
+      candidate.education = education as any;
+      await candidate.save();
+    }
+  } catch {
+    // Best-effort repair; a parsing failure must not break the profile read.
+  }
+
   return candidate;
 }
 
@@ -54,6 +98,17 @@ export async function parseResumeFile(filePath: string): Promise<{
   if (!parsed.name) warnings.push("The parser could not find a candidate name.");
   if (!parsed.email) warnings.push("The parser could not find a candidate email.");
   if (!parsed.skills?.length) warnings.push("The parser could not find any skills.");
+
+  // The model normally extracts education; fall back to the document text when
+  // it returns nothing usable so the profile never loses the degrees that are
+  // visibly present in the DOCX.
+  const education: ParsedEducation[] = normaliseEducation(parsed.education);
+  const effectiveEducation = education.length
+    ? education
+    : extractEducation(text);
+  if (!effectiveEducation.length) {
+    warnings.push("The parser could not find any education entries.");
+  }
 
   const payload: Partial<Candidate> = {
     name: parsed.name || "Unnamed Candidate",
@@ -81,6 +136,7 @@ export async function parseResumeFile(filePath: string): Promise<{
       location: "",
       bullets: [],
     })) as any,
+    education: effectiveEducation as any,
     resumeFilePath: filePath,
     parsedAt: new Date(),
   };

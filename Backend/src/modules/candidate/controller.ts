@@ -12,6 +12,7 @@ import { TailoredResumeModel } from "../resume/tailoredResume.model";
 import { CandidateDocument } from "./candidate.model";
 import {
   candidateStats,
+  ensureCandidateEducation,
   getCandidateOrNull,
   getCandidateOrThrow,
   parseResumeFile,
@@ -46,7 +47,9 @@ const upload = multer({
 
 export const GetCandidate = asyncHandler(
   async (_req: Request, res: Response) => {
-    const candidate = await getCandidateOrNull();
+    const candidate = await ensureCandidateEducation(
+      await getCandidateOrNull(),
+    );
     if (!candidate) {
       throw new AppError(
         "No candidate profile exists yet",
