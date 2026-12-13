@@ -143,3 +143,9 @@ dist
 .svelte-kit
 
 # End of https://www.toptal.com/developers/gitignore/api/node
+
+# Runtime resume files: keep the folders, ignore their contents
+Backend/generated/*
+!Backend/generated/.gitkeep
+Backend/uploads/*
+!Backend/uploads/.gitkeep

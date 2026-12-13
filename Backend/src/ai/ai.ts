@@ -5,7 +5,7 @@ const groq = new Groq({
 });
 export async function generateJson<T>(prompt: string): Promise<T> {
   const response = await groq.chat.completions.create({
-    model: "qwen/qwen3-32b",
+    model: env.LLM_MODEL,
     messages: [
       {
         role: "system",
