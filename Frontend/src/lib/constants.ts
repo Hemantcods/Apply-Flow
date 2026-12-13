@@ -10,8 +10,9 @@ import {
 
 import type { ApplicationStatus, JobStatus, ScrapeStatus } from "@/types";
 
+export { SESSION_COOKIE } from "@/lib/session-cookie";
+
 export const APP_NAME = "JobPilot";
-export const SESSION_COOKIE = "jobpilot_session";
 
 export interface NavItem {
   label: string;
