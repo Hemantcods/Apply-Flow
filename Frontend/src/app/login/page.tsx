@@ -6,7 +6,7 @@ import { verifySession } from "@/lib/api/server";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Unlock the JobPilot workspace.",
+  description: "Unlock the ApplyFlow workspace.",
 };
 
 export default async function LoginPage() {

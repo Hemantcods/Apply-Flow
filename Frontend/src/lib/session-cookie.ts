@@ -3,4 +3,4 @@
  * Node proxy and the React server code can import it without pulling in UI
  * dependencies.
  */
-export const SESSION_COOKIE = "jobpilot_session";
+export const SESSION_COOKIE = "applyflow_session";

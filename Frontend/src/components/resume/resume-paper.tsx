@@ -170,7 +170,7 @@ export function ResumePaper({
 
         <div className="border-t border-[#e0ddcf] bg-[#f4f2e9] px-8 py-2.5 text-[10px] text-[#7b857d]">
           {tailoredFor
-            ? `Tailored by JobPilot for ${tailoredFor.company} — ${tailoredFor.role}.`
+            ? `Tailored by ApplyFlow for ${tailoredFor.company} — ${tailoredFor.role}.`
             : "Master resume profile used as the tailoring base."}
         </div>
       </div>

@@ -21,7 +21,7 @@ export function Hero() {
           <div className="animate-fade-up">
             <div className="flex items-center gap-3">
               <span className="stamp-mark -rotate-2 border-stamp px-2 py-0.5 text-[10px] text-stamp">
-                Demo post
+                Live desk
               </span>
               <span className="text-[12px] text-muted-foreground">
                 A working job-search desk, loaded with sample data
@@ -33,14 +33,14 @@ export function Hero() {
             </h1>
 
             <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground sm:text-base">
-              JobPilot reads fresh LinkedIn hiring posts, writes a resume for each
+              ApplyFlow reads fresh LinkedIn hiring posts, writes a resume for each
               role, sends the email from your own inbox, and files the receipt. You
               review the batch before anything leaves the desk.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <Button asChild size="lg">
-                <Link href="/login">Open the demo desk</Link>
+                <Link href="/login">Open the desk</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
                 <a href="#preview">
@@ -73,8 +73,8 @@ export function Hero() {
             </div>
 
             <p className="mt-5 text-[12px] text-muted-foreground">
-              Deterministic sample data. No backend, inbox, or LinkedIn account is
-              connected in this demo.
+              Sample figures shown here. The workspace itself runs on your machine
+              and connects to your own inbox and LinkedIn session.
             </p>
           </div>
 

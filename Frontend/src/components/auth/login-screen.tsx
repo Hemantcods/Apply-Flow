@@ -51,7 +51,7 @@ export function LoginScreen() {
       const message =
         error instanceof ClientApiError
           ? error.message
-          : "Could not reach the JobPilot backend";
+          : "Could not reach the ApplyFlow backend";
       toast.error("Sign in failed", { description: message });
     } finally {
       setLoading(false);

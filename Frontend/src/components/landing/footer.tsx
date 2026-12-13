@@ -13,11 +13,12 @@ export function Footer() {
             receipt — with a human review gate at every send.
           </p>
           <p className="mt-5 text-[11px] text-muted-foreground/80">
-            Built as a frontend demo. Sample data only; no backend connected.
+            Single-user workspace. Your resume, inbox, and applications stay under
+            your control.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 text-[13px] sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-8 text-[13px]">
           <div>
             <p className="mb-3 text-[11px] tracking-[0.12em] text-muted-foreground">
               PRODUCT
@@ -53,22 +54,12 @@ export function Footer() {
               </Link>
             </div>
           </div>
-          <div>
-            <p className="mb-3 text-[11px] tracking-[0.12em] text-muted-foreground">
-              DEMO
-            </p>
-            <div className="space-y-2 text-muted-foreground">
-              <p>Deterministic mocks</p>
-              <p>Demo password</p>
-              <p className="font-mono text-[12px] text-foreground/75">demo123</p>
-            </div>
-          </div>
         </div>
       </div>
 
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© 2026 JobPilot. Built as a frontend demo.</p>
+          <p>© 2026 ApplyFlow.</p>
           <p>
             Scraping and bulk email must respect LinkedIn&apos;s terms and anti-spam
             law.

@@ -9,7 +9,7 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { LandingNavbar } from "@/components/landing/navbar";
 
 export const metadata: Metadata = {
-  title: "JobPilot — Every application, sent and accounted for",
+  title: "ApplyFlow — Every application, sent and accounted for",
 };
 
 export default function LandingPage() {

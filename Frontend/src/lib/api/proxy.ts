@@ -80,7 +80,7 @@ export async function proxyRequest(
         success: false,
         error: {
           code: "BACKEND_UNREACHABLE",
-          message: `Could not reach the JobPilot backend at ${BACKEND_URL}`,
+          message: `Could not reach the ApplyFlow backend at ${BACKEND_URL}`,
         },
       },
       { status: 502 },

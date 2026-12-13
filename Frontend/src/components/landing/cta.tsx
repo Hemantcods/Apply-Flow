@@ -12,7 +12,7 @@ export function Cta() {
 
         <div className="relative px-6 py-14 text-center sm:px-12 sm:py-16">
           <span className="stamp-mark inline-block -rotate-2 border-[#d7b36a]/70 px-2.5 py-1 text-[10px] text-[#d7b36a]">
-            Demo workspace · no signup
+            Single-user workspace · no signup
           </span>
 
           <h2 className="mx-auto mt-6 max-w-2xl text-balance font-display text-[34px] font-medium leading-[1.02] tracking-[-0.025em] sm:text-[44px]">
@@ -30,7 +30,7 @@ export function Cta() {
               className="bg-[#e9e7d8] text-[#122b21] hover:bg-[#f2f0e5]"
             >
               <Link href="/login">
-                Enter the demo desk
+                Open the desk
                 <ArrowRight />
               </Link>
             </Button>

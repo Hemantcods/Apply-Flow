@@ -33,8 +33,8 @@ export const env = {
     process.env.APP_SESSION_SECRET ||
     process.env.BACKEND_API_TOKEN ||
     process.env.APP_LOGIN_PASSWORD ||
-    "jobpilot-dev-secret",
-  SESSION_COOKIE: "jobpilot_session",
+    "applyflow-dev-secret",
+  SESSION_COOKIE: "applyflow_session",
   SESSION_TTL_MS: Number(process.env.SESSION_TTL_MS || 7 * 24 * 60 * 60 * 1000),
 
   // Browser access

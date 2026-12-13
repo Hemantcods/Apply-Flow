@@ -19,11 +19,8 @@ export function LandingNavbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="JobPilot home" className="flex items-center gap-3">
+        <Link href="/" aria-label="ApplyFlow home" className="flex items-center gap-3">
           <Logo />
-          <span className="hidden border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">
-            DEMO
-          </span>
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">

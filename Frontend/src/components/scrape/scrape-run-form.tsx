@@ -163,7 +163,7 @@ export function ScrapeRunForm() {
           <div>
             <CardTitle className="text-base">Start a new scrape</CardTitle>
             <CardDescription>
-              JobPilot opens a browser on the server and reads recent LinkedIn
+              ApplyFlow opens a browser on the server and reads recent LinkedIn
               posts.
             </CardDescription>
           </div>

@@ -40,7 +40,7 @@ async function startServer() {
   }
 
   app.listen(PORT, () => {
-    console.log(`JobPilot API listening on http://localhost:${PORT}`);
+    console.log(`ApplyFlow API listening on http://localhost:${PORT}`);
   });
 }
 

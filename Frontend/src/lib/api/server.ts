@@ -3,10 +3,10 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 /**
- * Server-side access to the JobPilot backend.
+ * Server-side access to the ApplyFlow backend.
  *
  * Every server component, route handler and server action talks to the backend
- * through here so the httpOnly `jobpilot_session` cookie is forwarded exactly
+ * through here so the httpOnly `applyflow_session` cookie is forwarded exactly
  * once and the `{ success, data, meta }` envelope is unwrapped in one place.
  */
 
@@ -88,7 +88,7 @@ export async function backendFetchFull<T>(
     throw new ApiError(
       503,
       "BACKEND_UNREACHABLE",
-      `Could not reach the JobPilot backend at ${BACKEND_URL}`,
+      `Could not reach the ApplyFlow backend at ${BACKEND_URL}`,
       cause,
     );
   }

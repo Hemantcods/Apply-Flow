@@ -23,7 +23,7 @@ const steps = [
     icon: MailCheck,
     title: "Send and track",
     description:
-      "Approve the batch. JobPilot sends from your inbox, then logs replies, interviews, and offers against each role.",
+      "Approve the batch. ApplyFlow sends from your inbox, then logs replies, interviews, and offers against each role.",
   },
 ];
 
@@ -86,7 +86,7 @@ export function HowItWorks() {
 
         <div className="mt-10 flex flex-col gap-3 border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] text-muted-foreground">
-            In the demo workspace, the desk has sent{" "}
+            In the workspace, the desk has sent{" "}
             <span className="font-medium text-foreground">124 emails</span> with{" "}
             <span className="font-medium text-foreground">121 tailored resumes</span>{" "}
             and earned <span className="font-medium text-foreground">12 replies</span>.

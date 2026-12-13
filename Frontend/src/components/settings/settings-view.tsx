@@ -553,7 +553,7 @@ export function SettingsView({
         <CardHeader className="border-b border-border/70 pb-3">
           <CardTitle>About this workspace</CardTitle>
           <CardDescription>
-            JobPilot frontend · backend v{system.version}
+            ApplyFlow frontend · backend v{system.version}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-0 pt-0 sm:grid-cols-3">

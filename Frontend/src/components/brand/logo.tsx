@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * JobPilot wordmark. The mark is a postage stamp with an envelope inside —
+ * ApplyFlow wordmark. The mark is a postage stamp with an envelope inside —
  * a dispatch artifact, not a generic gradient app icon.
  */
 export function Logo({
@@ -17,34 +17,38 @@ export function Logo({
 
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <span
-        className={cn(
-          "relative flex size-8 shrink-0 items-center justify-center rounded-[2px] border-[1.5px]",
-          light
-            ? "border-[#e9e7d8] bg-[#e9e7d8] text-[#102b22]"
-            : "border-primary bg-primary text-primary-foreground",
-        )}
-      >
+      <span className="relative flex size-8 shrink-0 items-center justify-center">
         <svg
-          viewBox="0 0 24 24"
-          className="size-[18px]"
+          className="size-8 shrink-0"
+          viewBox="0 0 48 48"
           fill="none"
-          stroke="currentColor"
-          strokeWidth={1.6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <rect x="3" y="5.5" width="18" height="13" rx="0.5" />
-          <path d="m3.5 6.4 8.5 6 8.5-6" />
-          <path d="m4 18 5.6-6.6M20 18l-5.6-6.6" opacity="0.5" />
+          <rect x="2" y="6" width="40" height="40" rx="6" fill="#184735" />
+          <rect x="36" y="2" width="10" height="10" rx="1.5" fill="#B44332" />
+          <path
+            d="M12 19C12 17.8954 12.8954 17 14 17H30C31.1046 17 32 17.8954 32 19V27.5M12 19V31C12 32.1046 12.8954 33 14 33H29"
+            stroke="#FAF8F4"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M12.5 18L22 25.5L31.5 18"
+            stroke="#FAF8F4"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M27.5 29.5L31 33L27.5 36.5"
+            stroke="#FAF8F4"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
-        <span
-          className={cn(
-            "absolute -right-[3px] -top-[3px] size-1.5",
-            light ? "bg-[#d7b36a]" : "bg-stamp",
-          )}
-        />
       </span>
       {showWordmark ? (
         <span
@@ -53,7 +57,7 @@ export function Logo({
             light ? "text-[#f2f0e5]" : "text-foreground",
           )}
         >
-          JobPilot
+          ApplyFlow
         </span>
       ) : null}
     </span>

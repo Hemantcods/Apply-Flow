@@ -178,7 +178,7 @@ export function ApplicationPreviewDialog({
               </div>
               <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <CheckCircle2 className="size-3.5 text-success" />
-                Sent by JobPilot on {formatDateTime(application.sentAt)}.
+                Sent by ApplyFlow on {formatDateTime(application.sentAt)}.
               </p>
             </TabsContent>
 

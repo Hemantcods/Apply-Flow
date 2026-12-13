@@ -37,8 +37,8 @@ export function DashboardPreview() {
             What did I send, and what happened next?
           </h2>
           <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-            This is the actual demo workspace — 128 applications, each with the
-            email that went out and the resume that was attached.
+            A look at the workspace — 128 applications, each with the email that
+            went out and the resume that was attached.
           </p>
         </div>
 
@@ -62,7 +62,7 @@ export function DashboardPreview() {
                     JP
                   </span>
                   <span className="font-display text-[15px] font-semibold text-white">
-                    JobPilot
+                    ApplyFlow
                   </span>
                 </div>
                 <div className="mt-3 space-y-0.5 border-t border-white/10 pt-3">

@@ -438,13 +438,13 @@ export const candidate: Candidate = {
   ],
   projects: [
     {
-      name: "JobPilot",
+      name: "ApplyFlow",
       tech: "Next.js · TypeScript · Playwright",
       summary:
         "An automation dashboard that scrapes hiring posts, extracts roles with an LLM, tailors resumes, and tracks applications.",
       bullets: [
         "Built a modular Next.js dashboard with typed data contracts and accessible components.",
-        "Implemented deterministic demo data and a component-driven design system.",
+        "Implemented a component-driven design system with shared UI primitives.",
       ],
     },
     {

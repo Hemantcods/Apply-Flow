@@ -26,7 +26,7 @@ export default async function ApplicationsPage() {
       <PageHeader
         eyebrow="Tracker"
         title="Applications"
-        description="Every tailored resume JobPilot has emailed, with the exact message that was sent and a preview of the resume attached."
+        description="Every tailored resume ApplyFlow has emailed, with the exact message that was sent and a preview of the resume attached."
         actions={
           <Button asChild variant="outline">
             <Link href="/dashboard/jobs">Browse jobs</Link>

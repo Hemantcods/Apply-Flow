@@ -21,11 +21,11 @@ const displayFont = Newsreader({
 
 export const metadata: Metadata = {
   title: {
-    default: "JobPilot — Your job search, handled",
-    template: "%s · JobPilot",
+    default: "ApplyFlow — Your job search, handled",
+    template: "%s · ApplyFlow",
   },
   description:
-    "JobPilot finds fresh LinkedIn hiring posts, tailors your resume to each role, and sends the email from your own inbox — then keeps every receipt.",
+    "ApplyFlow finds fresh LinkedIn hiring posts, tailors your resume to each role, and sends the email from your own inbox — then keeps every receipt.",
 };
 
 export default function RootLayout({

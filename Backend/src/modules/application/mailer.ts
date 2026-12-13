@@ -261,9 +261,9 @@ export async function sendEmail(input: SendEmailInput): Promise<{
 export async function sendTestEmail(to: string): Promise<{ sent: boolean; messageId: string }> {
   const result = await sendEmail({
     to,
-    subject: "JobPilot test email",
-    text: "This is a test email from JobPilot. Your Gmail sender is configured correctly.",
-    html: "<p>This is a test email from <strong>JobPilot</strong>. Your Gmail sender is configured correctly.</p>",
+    subject: "ApplyFlow test email",
+    text: "This is a test email from ApplyFlow. Your Gmail sender is configured correctly.",
+    html: "<p>This is a test email from <strong>ApplyFlow</strong>. Your Gmail sender is configured correctly.</p>",
   });
   return { sent: true, messageId: result.messageId };
 }

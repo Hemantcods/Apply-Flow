@@ -9,7 +9,7 @@ export default function NotFound() {
     <main className="flex min-h-screen flex-col bg-background">
       <div className="airmail-edge h-[4px] opacity-80" />
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-8 sm:px-8">
-        <Link href="/" aria-label="JobPilot home">
+        <Link href="/" aria-label="ApplyFlow home">
           <Logo />
         </Link>
 
@@ -47,7 +47,7 @@ export default function NotFound() {
         </div>
 
         <p className="border-t border-border pt-4 text-[11px] text-muted-foreground">
-          JobPilot demo · nothing was sent, because nothing is connected.
+          ApplyFlow · no message leaves the desk without your approval.
         </p>
       </div>
     </main>

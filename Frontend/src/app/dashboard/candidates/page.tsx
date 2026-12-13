@@ -52,7 +52,7 @@ export default async function CandidatePage() {
         <PageHeader
           eyebrow="Profile"
           title="Resume"
-          description="Upload your base resume once. JobPilot parses it and uses it as the starting point for every tailored resume."
+          description="Upload your base resume once. ApplyFlow parses it and uses it as the starting point for every tailored resume."
           actions={<ResumeActions hasResume={false} />}
         />
 
@@ -64,7 +64,7 @@ export default async function CandidatePage() {
             <p className="mt-4 text-sm font-medium">No resume uploaded yet</p>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
               Add a <span className="font-mono text-foreground">.docx</span>{" "}
-              resume and JobPilot will extract your profile, skills, and
+              resume and ApplyFlow will extract your profile, skills, and
               experience automatically.
             </p>
             <div className="mt-5">
@@ -83,7 +83,7 @@ export default async function CandidatePage() {
       <PageHeader
         eyebrow="Profile"
         title="Resume"
-        description="The master profile JobPilot uses as the base for every tailored resume, plus the exact document it generated most recently."
+        description="The master profile ApplyFlow uses as the base for every tailored resume, plus the exact document it generated most recently."
         actions={<ResumeActions hasResume={stats.base > 0} />}
       />
 
